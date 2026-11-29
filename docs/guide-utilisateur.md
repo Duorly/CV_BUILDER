@@ -246,9 +246,55 @@ imprimées deux fois.
 ## Suivi des candidatures
 
 L’onglet **Candidatures** liste vos candidatures : entreprise, poste, lien de l’offre, date, statut (à envoyer,
-envoyée, relancée, entretien…), date de relance, version du CV envoyée et notes. Une relance est proposée quelques
-jours après l’envoi, et le tableau s’exporte en CSV pour Excel ou LibreOffice. Le bouton **Ouvrir** d’une ligne
-affiche la version du CV envoyée à cette entreprise.
+envoyée, relancée, entretien…), date de relance, version du CV envoyée, contact et notes. Une relance est proposée
+quelques jours après l’envoi, et le tableau s’exporte en CSV pour Excel ou LibreOffice. Le bouton **Ouvrir** d’une
+ligne affiche la version du CV envoyée à cette entreprise.
+
+### Postuler par e-mail
+
+Notez le **contact** (« Madame Dubois ») et son **e-mail** dans la colonne **Contact et notes**. Quand l’offre
+collée dans une version de CV donne une adresse pour postuler (« Envoyez votre CV à recrutement@… »), elle est
+reprise d’office : vérifiez-la.
+
+Le bouton **E-mail de candidature** prépare le message : objet, formule d’appel avec le nom du contact, poste visé,
+signature (nom, téléphone et profil LinkedIn du CV), dans la langue de la version de CV. Relisez-le et
+personnalisez-le : une phrase sur ce qui vous attire dans l’entreprise fait la différence. Si la version a une
+lettre de motivation, une case la met dans le message.
+
+1. **Télécharger le CV (PDF)** : le CV de cette candidature, à joindre au message (une messagerie ne peut pas le
+   recevoir automatiquement d’un site) ;
+2. **Ouvrir dans Gmail** : le message s’ouvre dans un nouvel onglet, prêt à partir. Le choix **Envoyer avec**
+   propose aussi votre **logiciel de messagerie** (Mail, Outlook…) et, pour toute autre messagerie (Orange,
+   Outlook.com…), le **copier-coller** : des boutons copient l’adresse, l’objet et le message, à coller dans un
+   nouvel e-mail. Ce choix est retenu ;
+3. joignez le CV et envoyez le message depuis votre messagerie ;
+4. revenez dans CV Builder et cliquez sur **C’est envoyé** : la candidature passe à « Envoyée », la relance est
+   programmée 7 jours plus tard et l’envoi est noté dans la ligne (« E-mails : candidature le … »).
+
+Rien ne part sans vous : CV Builder prépare le message, votre messagerie l’envoie, et l’application ne contacte
+aucun serveur. Si vous avez déjà écrit à la même adresse pour une autre candidature, la fenêtre le signale.
+
+**Envoyer les candidatures prêtes** enchaîne, une par une, toutes les candidatures « À envoyer » qui ont une
+adresse ; **Passer** en garde une pour plus tard.
+
+### Relancer par e-mail
+
+Quand une relance arrive à échéance, la ligne affiche **Relance à faire** et le bouton **E-mail de relance**
+prépare un message qui rappelle la date de votre candidature. **Faire les relances par e-mail** les enchaîne
+toutes. Après **C’est envoyé**, la candidature passe à « Relancée » et la relance suivante est programmée 7 jours
+plus tard. Une relance faite autrement (par téléphone, par exemple) se note avec **C’est fait**.
+
+### Importer une liste d’entreprises
+
+Votre liste d’entreprises est dans Excel, LibreOffice ou Google Sheets ? **Importer une liste…** l’ajoute au
+suivi, une candidature « À envoyer » par ligne. Enregistrez-la au format CSV avec une première ligne de titres :
+**Entreprise**, **Poste**, **Contact**, **E-mail**, **Lien de l’offre**, **Notes**, dans l’ordre de votre choix
+(**Télécharger un modèle** donne un fichier prêt à remplir). La fenêtre montre ce qui sera ajouté avant de le
+faire ; les lignes déjà présentes dans le suivi sont ignorées, ce qui permet de réimporter sa liste complétée.
+
+Utilisez des adresses données pour recevoir des candidatures : celle d’une offre, d’un site carrières, d’un
+recruteur rencontré. Récupérer des adresses en masse sur Internet est encadré par le RGPD, et un e-mail générique
+envoyé en nombre est rarement lu.
 
 ## L’intelligence artificielle (optionnelle)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CSV_SEPARATOR, escapeCsvCell, toCsv } from '../csv';
+import { CSV_SEPARATOR, decodeCsvBytes, escapeCsvCell, parseCsv, toCsv } from '../csv';
 
 describe('escapeCsvCell', () => {
   it('laisse intactes les valeurs simples', () => {
@@ -61,5 +61,51 @@ describe('toCsv', () => {
 
   it('conserve les cellules vides', () => {
     expect(toCsv([['a', '', null, 'd']], { bom: false })).toBe('a;;;d\r\n');
+  });
+});
+
+describe('parseCsv', () => {
+  it('lit un CSV d’Excel en français (« ; », BOM, CRLF)', () => {
+    expect(parseCsv('\uFEFFEntreprise;Poste\r\nDecathlon;Vendeuse\r\n')).toEqual([
+      ['Entreprise', 'Poste'],
+      ['Decathlon', 'Vendeuse'],
+    ]);
+  });
+
+  it('détecte la virgule et la tabulation', () => {
+    expect(parseCsv('Entreprise,Poste\nFnac,"Vendeuse, conseil"')).toEqual([
+      ['Entreprise', 'Poste'],
+      ['Fnac', 'Vendeuse, conseil'],
+    ]);
+    expect(parseCsv('Entreprise\tPoste\nFnac\tVendeuse')).toEqual([
+      ['Entreprise', 'Poste'],
+      ['Fnac', 'Vendeuse'],
+    ]);
+  });
+
+  it('gère les guillemets doublés et les retours à la ligne dans une cellule', () => {
+    expect(parseCsv('Notes;Poste\n"Dit ""urgent""\nà relancer";Vendeuse')).toEqual([
+      ['Notes', 'Poste'],
+      ['Dit "urgent"\nà relancer', 'Vendeuse'],
+    ]);
+  });
+
+  it('relit ce que toCsv écrit et ignore les lignes vides', () => {
+    const csv = toCsv([
+      ['Entreprise', 'Notes'],
+      ['Fnac', '- relancer; vite'],
+    ]);
+    expect(parseCsv(`${csv}\r\n;\r\n`)).toEqual([
+      ['Entreprise', 'Notes'],
+      ['Fnac', "'- relancer; vite"],
+    ]);
+    expect(parseCsv('')).toEqual([]);
+  });
+});
+
+describe('decodeCsvBytes', () => {
+  it('lit l’UTF-8 et, à défaut, le Windows-1252 d’Excel', () => {
+    expect(decodeCsvBytes(new TextEncoder().encode('Société'))).toBe('Société');
+    expect(decodeCsvBytes(new Uint8Array([0x53, 0x6f, 0x63, 0x69, 0xe9, 0x74, 0xe9]))).toBe('Société');
   });
 });

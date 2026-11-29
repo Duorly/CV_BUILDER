@@ -172,6 +172,7 @@ export default function App() {
                 cvs={library.cvs}
                 currentCvId={library.currentId}
                 onChange={store.setApplications}
+                notify={notify}
                 onOpenCv={(cvId) => {
                   transact((lib) => selectCv(lib, cvId));
                   setView('cv');

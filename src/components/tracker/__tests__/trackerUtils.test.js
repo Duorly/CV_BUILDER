@@ -5,6 +5,7 @@ import {
   applicationsToCsv,
   cvOptionLabel,
   daysBetween,
+  emailHistoryText,
   filterApplications,
   FILTER_FOLLOW_UP,
   frenchDate,
@@ -183,7 +184,10 @@ describe('applicationsToCsv', () => {
           followUpDate: '2026-10-09',
           cvId: 'cv_1',
           offerUrl: 'emploi.exemple.fr/offre/42',
-          notes: 'Contact : Mme Dubois\n"très bon feeling"',
+          contactName: 'Madame Dubois',
+          contactEmail: 'recrutement@exemple.fr',
+          emails: [{ kind: 'candidature', date: '2026-10-02', to: 'recrutement@exemple.fr', subject: 'Candidature' }],
+          notes: 'Rencontrée au salon\n"très bon feeling"',
         }),
       ],
       cvs,
@@ -192,12 +196,27 @@ describe('applicationsToCsv', () => {
     const lines = csv.replace(/^﻿/, '').split('\r\n');
     expect(csv.startsWith('﻿')).toBe(true);
     expect(lines[0]).toBe(
-      "Entreprise;Poste;Statut;Date d'envoi;Date de relance;Relance à faire;Version de CV;Lien de l'offre;Notes",
+      "Entreprise;Poste;Contact;E-mail du contact;Statut;Date d'envoi;Date de relance;Relance à faire;" +
+        "Historique des envois;Version de CV;Lien de l'offre;Notes",
     );
     expect(lines[1]).toBe(
-      'Decathlon;Chargée de communication;Envoyée;02/10/2026;09/10/2026;Oui;CV – Chargée de com – Decathlon;' +
-        'https://emploi.exemple.fr/offre/42;"Contact : Mme Dubois\n""très bon feeling"""',
+      'Decathlon;Chargée de communication;Madame Dubois;recrutement@exemple.fr;Envoyée;02/10/2026;09/10/2026;Oui;' +
+        'candidature le 02/10/2026;CV – Chargée de com – Decathlon;' +
+        'https://emploi.exemple.fr/offre/42;"Rencontrée au salon\n""très bon feeling"""',
     );
+  });
+});
+
+describe('emailHistoryText', () => {
+  it('résume les e-mails envoyés, dans l’ordre', () => {
+    const sent = app({
+      emails: [
+        { kind: 'candidature', date: '2026-10-02', to: 'rh@exemple.fr', subject: 'Candidature' },
+        { kind: 'relance', date: '2026-10-09', to: 'rh@exemple.fr', subject: 'Relance' },
+      ],
+    });
+    expect(emailHistoryText(sent)).toBe('candidature le 02/10/2026 · relance le 09/10/2026');
+    expect(emailHistoryText(app({}))).toBe('');
   });
 });
 

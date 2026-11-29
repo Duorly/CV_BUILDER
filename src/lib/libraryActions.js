@@ -1,6 +1,7 @@
 import { createId } from './ids';
 import { emptyCoverLetter, emptyResume, normalizeCoverLetter, normalizeData, normalizeSettings } from './schema';
 import { createCv, duplicateCv, normalizeApplication, normalizeLibrary } from './storage';
+import { findOfferEmail } from './email';
 
 // Opérations pures sur la bibliothèque : chaque fonction retourne une NOUVELLE
 // bibliothèque et ne modifie jamais celle reçue (l'état React reste immuable).
@@ -278,12 +279,14 @@ export function canTrackApplication({ company = '', jobTitle = '' } = {}) {
 // Candidature « À envoyer » liée à une version : pas encore de date d'envoi (elle sera
 // fixée au passage à « Envoyée », et la relance calculée à partir d'elle).
 // Sans entreprise ni poste, rien n'est ajouté (une ligne « candidature sans titre » ne sert à rien).
+// L'adresse de candidature donnée par l'offre (« Envoyez votre CV à … ») devient celle du contact.
 export function addApplicationForCv(library, cv) {
   if (!canTrackApplication(cv)) return library;
   const application = normalizeApplication({
     company: cv.company,
     position: cv.jobTitle,
     offerUrl: cv.offerUrl,
+    contactEmail: findOfferEmail(cv.jobOffer),
     date: '',
     status: 'a_envoyer',
     cvId: cv.id,

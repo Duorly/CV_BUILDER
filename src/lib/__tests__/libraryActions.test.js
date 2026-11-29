@@ -393,6 +393,19 @@ describe('addApplicationForCv', () => {
       cvId: cv.id,
     });
   });
+
+  it('note l’adresse de candidature donnée par l’offre', () => {
+    const cv = {
+      ...createCv({ name: 'CV – Fnac' }),
+      company: 'Fnac',
+      jobTitle: 'Vendeuse',
+      jobOffer: 'Questions : contact@fnac.fr. Envoyez votre CV à recrutement@fnac.fr avant le 15 décembre.',
+    };
+    const lib = addApplicationForCv(createLibrary(cv), cv);
+    expect(lib.applications[0].contactEmail).toBe('recrutement@fnac.fr');
+    const noOffer = { ...cv, jobOffer: '' };
+    expect(addApplicationForCv(createLibrary(noOffer), noOffer).applications[0].contactEmail).toBe('');
+  });
 });
 
 describe('coordonnées communes aux versions', () => {

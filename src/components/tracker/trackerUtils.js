@@ -135,15 +135,25 @@ export function frozenRows(sorted, applications, frozenIds) {
   return [...added, ...frozenIds.map((id) => byId.get(id)).filter(Boolean)];
 }
 
+// E-mails envoyés depuis le suivi : « candidature le 12/11/2026 · relance le 19/11/2026 ».
+export function emailHistoryText(app) {
+  return (app.emails || [])
+    .map((e) => `${e.kind === 'relance' ? 'relance' : 'candidature'} le ${frenchDate(e.date)}`)
+    .join(' · ');
+}
+
 export function applicationsToCsv(applications, cvs, today) {
   const cvName = (id) => cvs.find((cv) => cv.id === id)?.name || '';
   const header = [
     'Entreprise',
     'Poste',
+    'Contact',
+    'E-mail du contact',
     'Statut',
     "Date d'envoi",
     'Date de relance',
     'Relance à faire',
+    'Historique des envois',
     'Version de CV',
     "Lien de l'offre",
     'Notes',
@@ -151,10 +161,13 @@ export function applicationsToCsv(applications, cvs, today) {
   const rows = applications.map((a) => [
     a.company,
     a.position,
+    a.contactName,
+    a.contactEmail,
     statusLabel(a.status),
     frenchDate(a.date),
     frenchDate(a.followUpDate),
     isFollowUpDue(a, today) ? 'Oui' : 'Non',
+    emailHistoryText(a),
     cvName(a.cvId),
     absoluteUrl(a.offerUrl),
     a.notes,

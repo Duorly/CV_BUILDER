@@ -24,11 +24,15 @@ The interface is in French; CVs can be produced in French or English.
 - **Built for recruiting software (ATS)**: a direct text PDF download, and printed PDFs whose text extracts cleanly
   (no Type 3 fonts, no lost spaces or hyphens), checked by the test suite.
 - **One CV version per application**, each with its own **cover letter**, and a **job application tracker** with
-  follow-up reminders and CSV export.
+  follow-up reminders, CSV export and import of a list of companies.
+- **Application and follow-up e-mails** prepared from the tracker (contact's name, position, signature, the cover
+  letter if you want), opened in your own mailbox: Gmail, your mail app, or copy-paste. You review and send each one;
+  the tracker then updates the status and schedules the follow-up.
 - **Optional AI** (Claude or Gemini, with your own API key): tailor a CV to a job offer, translate it, draft a cover
   letter. Every change is proposed, never applied silently; nothing is invented.
 - **Private by design**: no server, no account, no tracking. Everything is stored in the browser (`localStorage`);
-  backups are JSON files you keep. The AI only receives the CV text, without photo or contact details.
+  backups are JSON files you keep. The AI only receives the CV text, without photo or contact details. E-mails are
+  sent by your own mailbox, never by the app.
 
 ## Try it
 

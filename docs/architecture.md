@@ -13,6 +13,7 @@ keep the printed and downloaded CVs reliable.
 - [Direct ATS PDF](#direct-ats-pdf)
 - [Fonts](#fonts)
 - [AI features](#ai-features)
+- [Applications by e-mail](#applications-by-e-mail)
 - [Tests](#tests)
 
 ## Stack
@@ -38,7 +39,7 @@ src/
 │   ├── editor/              # CV editing form
 │   ├── templates/           # CV templates, page-break indicator, print styles
 │   ├── letter/              # cover letter (editor + A4 rendering)
-│   ├── tracker/             # job application tracker
+│   ├── tracker/             # job application tracker, application and follow-up e-mails, list import
 │   ├── ai/                  # job-offer tailoring, translation, AI settings
 │   ├── pdf/                 # direct PDF document (@react-pdf/renderer)
 │   └── ErrorBoundary.jsx    # fallback screen
@@ -55,7 +56,8 @@ src/
 │   ├── pdfExport.js         # direct ATS PDF download
 │   ├── ai/                  # Claude / Gemini: providers and keys, client, anonymisation,
 │   │                        #   offer analysis, proposed changes, translation, cover letter
-│   └── csv.js               # tracker CSV export
+│   ├── email.js             # e-mail addresses, application address in a job offer, compose links
+│   └── csv.js               # tracker CSV export, CSV reading (list import)
 ├── data/exampleResume.json  # fictional example CV (Camille Martin)
 └── styles/                  # one stylesheet per area; app.css imports the UI ones in order
 e2e/                         # Playwright specs, one file per feature; shared helpers in e2e/support/
@@ -69,8 +71,12 @@ The UI text and the existing code comments are in French: the app is written for
 - Everything is stored in `localStorage` under `cv-builder:library:v2`:
   `{ version, currentId, cvs: [...], applications: [...] }`. Each CV version holds `data` (the CV content),
   `settings` (appearance) and `coverLetter`.
+- Each application holds its company, position, offer link, contact (`contactName`, `contactEmail`), status, send
+  and follow-up dates (`YYYY-MM-DD`), linked CV version, notes, and `emails`: the log of the e-mails whose sending
+  the user confirmed (`{ kind: 'candidature' | 'relance', date, to, subject }`).
 - Other keys: `cv-builder:backup` (date of the last full export), the AI settings and keys (`lib/ai/providers.js`),
-  and UI preferences (`cv-builder:appearance-open`, `appearance-width`, `editor-width`, `preview-zoom`).
+  and UI preferences (`cv-builder:appearance-open`, `appearance-width`, `editor-width`, `preview-zoom`,
+  `mail-client`: the mail app chosen in the e-mail window).
 - Every piece of external data (localStorage, imported file, AI response) goes through `normalizeData` /
   `normalizeSettings`: rendering code can assume every field exists and has the right type. Unknown values fall back
   to defaults.
@@ -189,6 +195,27 @@ directly from the browser with the user's own API key: Anthropic (Claude) or Goo
   numbers, add bullets or mention keywords the user did not confirm are flagged and left unchecked.
 - `translation.js` translates into a new version and lists items whose numbers changed.
 - Every AI response goes through `normalizeData` before reaching the app.
+
+## Applications by e-mail
+
+The tracker prepares application and follow-up e-mails (`components/tracker/emailUtils.js`) from the application and
+its CV version: subject, salutation with the contact's name, signature (name, phone, LinkedIn link), in the version's
+language. The version's cover letter can replace the message.
+
+- **The app never sends anything and contacts no server.** `lib/email.js` builds a link that opens the message in the
+  user's own mailbox: Gmail's compose window (`https://mail.google.com/mail/?view=cm…`, a plain navigation in a new
+  tab) or a `mailto:` link for the desktop mail app. A copy-paste mode covers every other webmail (Outlook.com has no
+  documented compose link). No CSP change is involved.
+- Links that would be too long (`MAILTO_MAX_LENGTH`, `GMAIL_MAX_LENGTH`) leave the body out, and the window copies it
+  to the clipboard. Attachments cannot travel in such links: the window offers the direct ATS PDF of the
+  application's CV version (`renderResumePdf`) to download and attach.
+- The user confirms each sending ("C’est envoyé"). `withEmailSent` then updates the status and dates (follow-up
+  7 days later) and appends the e-mail to the application's log. Batches (ready applications, due follow-ups) walk
+  the queue one application at a time; nothing is sent unattended.
+- Contacts come from the user: typed in, read from the job offer pasted in a CV version (`findOfferEmail`, which
+  prefers recruiting addresses and skips `dpo@`, `no-reply@`…), or imported from a CSV list
+  (`components/tracker/contactImport.js`: columns recognised by their titles, Windows-1252 files from Excel
+  decoded, duplicates skipped). There is deliberately no address harvesting.
 
 ## Tests
 

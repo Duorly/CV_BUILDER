@@ -193,6 +193,14 @@ button.tracker-stat-button[aria-pressed='true'] {
   color: #6b7280;
 }
 
+/* Séries d'e-mails (candidatures prêtes, relances), à droite des filtres */
+.tracker-mail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .tracker-no-result {
   margin: 0;
   padding: 18px;
@@ -217,7 +225,7 @@ button.tracker-stat-button[aria-pressed='true'] {
 }
 
 .tracker-col-main {
-  width: 25%;
+  width: 23%;
 }
 .tracker-col-status {
   width: 138px;
@@ -229,7 +237,7 @@ button.tracker-stat-button[aria-pressed='true'] {
   width: 168px;
 }
 .tracker-col-cv {
-  width: 19%;
+  width: 17%;
 }
 .tracker-col-actions {
   width: 46px;
@@ -398,6 +406,35 @@ button.tracker-stat-button[aria-pressed='true'] {
   text-align: center;
 }
 
+/* Contact (nom, e-mail, bouton d'e-mail, envois) au-dessus des notes */
+.tracker-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 2px;
+}
+
+.tracker-input-contact {
+  resize: none;
+  overflow: hidden;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.tracker-input-email {
+  font-size: 0.8rem;
+  color: #4b5563;
+}
+
+.tracker-email {
+  align-self: flex-start;
+  margin: 2px 0 2px 2px;
+}
+
+.tracker-email-history {
+  line-height: 1.35;
+}
+
 .tracker-delete:hover {
   color: #b91c1c;
 }
@@ -498,6 +535,13 @@ button.tracker-stat-button[aria-pressed='true'] {
   color: var(--primary-color, #2563eb);
 }
 
+.tracker-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 /* Largeur moyenne : cartes sur deux colonnes */
 @container (max-width: 1080px) {
   .tracker-stats {
@@ -569,7 +613,7 @@ button.tracker-stat-button[aria-pressed='true'] {
   }
 
   .tracker-table .tracker-cell-main,
-  .tracker-table td[data-label='Notes'] {
+  .tracker-table .tracker-cell-contact {
     grid-column: 1 / -1;
   }
 
@@ -600,6 +644,16 @@ button.tracker-stat-button[aria-pressed='true'] {
     width: 100%;
     min-width: 0;
   }
+
+  .tracker-mail-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .tracker-mail-actions .btn {
+    white-space: normal;
+    text-align: left;
+  }
 }
 
 @media (max-width: 600px) {
@@ -607,4 +661,171 @@ button.tracker-stat-button[aria-pressed='true'] {
     padding: 16px;
     border-radius: 12px;
   }
+}
+
+/* ── Fenêtre « E-mail de candidature / de relance » ─────────────────────── */
+/* Rendue dans <body> (portail) : ces règles ne dépendent pas du conteneur du suivi. */
+
+.email-dialog .shell-modal-body {
+  gap: 12px;
+}
+
+/* Candidature visée, et messagerie choisie à droite (repliée dessous sur un écran étroit) */
+.email-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.email-target {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.95rem;
+  color: var(--ui-text);
+}
+
+.email-target:focus {
+  outline: none;
+}
+
+.email-flash {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--ui-ok-border);
+  border-radius: 999px;
+  background: var(--ui-ok-soft);
+  color: var(--ui-ok);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.email-body {
+  min-height: 180px;
+  line-height: 1.5;
+}
+
+.email-attach {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px dashed var(--ui-border-strong);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface-2);
+  font-size: 0.85rem;
+}
+
+.email-attach-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ui-text);
+}
+
+.email-attach-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.email-attach-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ui-ok);
+  font-size: 0.8rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.email-error {
+  color: var(--ui-danger-hover);
+  font-size: 0.82rem;
+}
+
+.email-client {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ui-text-2);
+}
+
+/* La liste rétrécit sur un téléphone au lieu de déborder de la fenêtre. */
+.email-client .select {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  font-size: 0.82rem;
+}
+
+/* Libellé du champ et, en mode copier-coller, son bouton « Copier » */
+.email-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.email-copy {
+  min-height: 24px;
+  padding: 2px 8px;
+}
+
+/* Consigne et messages (copie, message trop long) : en tête du pied, toujours visibles.
+   La zone d'annonce reste présente pour les lecteurs d'écran ; vide, elle ne crée pas d'espace. */
+.email-footer-note {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #1e3a8a;
+}
+
+.email-footer-note:empty {
+  margin-bottom: -8px;
+}
+
+/* ── Fenêtre « Importer une liste d'entreprises » ───────────────────────── */
+
+.import-contacts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.import-contacts-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface-2);
+  font-size: 0.85rem;
+}
+
+.import-contacts-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0 0 18px;
+  border-top: 1px solid var(--ui-border);
+  overflow-wrap: anywhere;
 }

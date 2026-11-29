@@ -53,6 +53,22 @@ export function normalizeCv(input) {
   };
 }
 
+// E-mails préparés depuis le suivi : la candidature elle-même, puis les relances.
+export const EMAIL_KINDS = ['candidature', 'relance'];
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+// Journal des e-mails dont l'utilisatrice a confirmé l'envoi : { kind, date (AAAA-MM-JJ), to, subject }.
+function normalizeEmailLog(input) {
+  return (Array.isArray(input) ? input : [])
+    .filter((entry) => isObj(entry) && ISO_DAY.test(str(entry.date)))
+    .map((entry) => ({
+      kind: EMAIL_KINDS.includes(entry.kind) ? entry.kind : 'candidature',
+      date: str(entry.date),
+      to: str(entry.to),
+      subject: str(entry.subject),
+    }));
+}
+
 export function normalizeApplication(input) {
   const src = isObj(input) ? input : {};
   const now = nowIso();
@@ -61,11 +77,14 @@ export function normalizeApplication(input) {
     company: str(src.company),
     position: str(src.position),
     offerUrl: str(src.offerUrl),
+    contactName: str(src.contactName), // « Madame Dubois » : repris dans la formule d'appel des e-mails
+    contactEmail: str(src.contactEmail),
     date: str(src.date), // AAAA-MM-JJ
     status: APPLICATION_STATUSES.some((s) => s.id === src.status) ? src.status : 'a_envoyer',
     followUpDate: str(src.followUpDate),
     cvId: str(src.cvId) || null,
     notes: str(src.notes),
+    emails: normalizeEmailLog(src.emails),
     createdAt: str(src.createdAt) || now,
     updatedAt: str(src.updatedAt) || now,
   };
