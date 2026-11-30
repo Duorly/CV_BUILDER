@@ -59,6 +59,31 @@ npm run dev        # http://localhost:5173
 | `npm run e2e`     | end-to-end tests (Playwright in Google Chrome, PDFs read with poppler) |
 | `npm run build`   | production build in `dist/`                                          |
 | `npm run preview` | serves `dist/` as is (run `npm run build` first)                     |
+| `npm run adresses -- <list>` | finds the recruiting addresses published on a list of company websites (see below) |
+
+## Finding recruiting addresses (optional script)
+
+For spontaneous applications, `npm run adresses` reads the websites of a list of companies you choose and collects
+the e-mail addresses they publish for applications. It writes a CSV that the tracker imports
+(**Candidatures → Importer une liste…**), where each e-mail is then reviewed and sent one by one.
+
+```bash
+npm run adresses -- companies.csv    # header row: Entreprise;Site;Poste;Notes (any order), or one site per line
+npm run adresses -- companies.csv --sortie adresses.csv --avec-introuvables
+npm run adresses -- --aide           # all options
+```
+
+It is deliberately limited (`scripts/lib/recruitingEmails.js`):
+
+- only the listed sites, a few pages each (home, careers, contact, legal notice), one request at a time per site and
+  at least one second apart; `robots.txt` is honoured, including `Crawl-delay` (user-agent token
+  `cvbuilder-adresses`);
+- kept: addresses on the company's own domain that are meant for recruiting (`recrutement@`, `rh@`, `jobs@`…) or
+  generic (`contact@`…), and named addresses published on a careers page; dropped: other named addresses, addresses
+  on other domains, technical ones (`dpo@`, `no-reply@`…);
+- protected addresses (`[at]`, Cloudflare e-mail protection) are not decoded, and no address is ever guessed.
+
+The web app itself still contacts no server: the script is a separate Node tool you run yourself.
 
 ## Documentation
 

@@ -296,6 +296,10 @@ Utilisez des adresses données pour recevoir des candidatures : celle d’une of
 recruteur rencontré. Récupérer des adresses en masse sur Internet est encadré par le RGPD, et un e-mail générique
 envoyé en nombre est rarement lu.
 
+Pour une liste d’entreprises dont vous connaissez les sites, un script fourni avec CV Builder relève les adresses
+de recrutement qu’elles publient et prépare ce fichier (commande `npm run adresses`, décrite dans le
+[README](../README.md) : il faut être à l’aise avec un terminal).
+
 ## L’intelligence artificielle (optionnelle)
 
 Le menu **IA** propose :

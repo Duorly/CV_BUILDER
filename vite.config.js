@@ -40,8 +40,9 @@ export default defineConfig({
     headers: SECURITY_HEADERS,
   },
   test: {
-    // Tests unitaires de la logique pure (src/**/__tests__), sans navigateur.
-    include: ['src/**/*.test.{js,jsx}'],
+    // Tests unitaires de la logique pure (src/**/__tests__) et des scripts Node (scripts/**/__tests__),
+    // sans navigateur.
+    include: ['src/**/*.test.{js,jsx}', 'scripts/**/*.test.js'],
     environment: 'node',
   },
 });

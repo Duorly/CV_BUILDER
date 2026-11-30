@@ -17,13 +17,23 @@ const NOT_FOR_APPLICATIONS =
   /^(?:no-?reply|ne-?pas-?repondre|do-?not-?reply|dpo|rgpd|gdpr|privacy|vie-?privee|donnees|cnil|unsubscribe|desinscription|newsletter|abuse|postmaster|webmaster)/i;
 const FOR_APPLICATIONS = /recrut|candidat|emploi|job|career|carriere|talent|hiring|(?:^|[._-])(?:rh|drh|hr|cv)(?:$|[._-])/i;
 
-const localPart = (email) => email.split('@')[0];
+const localPart = (email) => String(email).split('@')[0];
+
+// Adresse qui ne sert pas à postuler (données personnelles, « ne pas répondre », technique).
+export const isNotForApplications = (email) => NOT_FOR_APPLICATIONS.test(localPart(email));
+// Adresse de recrutement (recrutement@, rh@, jobs@, carrieres@…).
+export const isRecruitingAddress = (email) => FOR_APPLICATIONS.test(localPart(email));
+
+// Toutes les adresses valides d'un texte, en minuscules, sans doublon, dans l'ordre d'apparition.
+export function extractEmails(text) {
+  return [
+    ...new Set((String(text ?? '').match(EMAIL_IN_TEXT) || []).map((e) => e.replace(/^\.+/, '').toLowerCase())),
+  ].filter(isValidEmail);
+}
 
 export function findOfferEmail(text) {
-  const found = [
-    ...new Set((String(text ?? '').match(EMAIL_IN_TEXT) || []).map((e) => e.replace(/^\.+/, '').toLowerCase())),
-  ].filter((email) => isValidEmail(email) && !NOT_FOR_APPLICATIONS.test(localPart(email)));
-  return found.find((email) => FOR_APPLICATIONS.test(localPart(email))) || found[0] || '';
+  const found = extractEmails(text).filter((email) => !isNotForApplications(email));
+  return found.find(isRecruitingAddress) || found[0] || '';
 }
 
 // Messageries proposées : Gmail (fenêtre de rédaction dans le navigateur), le logiciel de

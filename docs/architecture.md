@@ -61,6 +61,7 @@ src/
 ├── data/exampleResume.json  # fictional example CV (Camille Martin)
 └── styles/                  # one stylesheet per area; app.css imports the UI ones in order
 e2e/                         # Playwright specs, one file per feature; shared helpers in e2e/support/
+scripts/                     # optional Node tools: recruiting addresses published on company websites
 docs/                        # user guide (French), deployment, architecture
 ```
 
@@ -215,7 +216,11 @@ language. The version's cover letter can replace the message.
 - Contacts come from the user: typed in, read from the job offer pasted in a CV version (`findOfferEmail`, which
   prefers recruiting addresses and skips `dpo@`, `no-reply@`…), or imported from a CSV list
   (`components/tracker/contactImport.js`: columns recognised by their titles, Windows-1252 files from Excel
-  decoded, duplicates skipped). There is deliberately no address harvesting.
+  decoded, duplicates skipped).
+- The optional Node script `scripts/adresses-recrutement.mjs` (`npm run adresses`) produces such a list from the
+  websites of companies the user names: robots.txt and Crawl-delay honoured, a few pages per site, only the
+  company's own recruiting and generic addresses (named ones only from careers pages), no de-obfuscation, no
+  guessing. Its tests (`scripts/__tests__/`, run by `npm test`) use a simulated web: no request leaves the machine.
 
 ## Tests
 
