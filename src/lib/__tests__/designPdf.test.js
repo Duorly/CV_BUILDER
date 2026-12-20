@@ -374,4 +374,54 @@ describe('écriture du PDF', () => {
     // Fond calé au pixel : 10,4 → 10, 60,2 → 60, 1 px de haut.
     expect(streams).toContain('10 60 91 1 re');
   });
+
+  it('place chaque lettre où le navigateur la dessine, sauf si ses positions sont arrondies (Safari)', async () => {
+    const require = createRequire(import.meta.url);
+    const file = require.resolve('@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-400-normal.woff');
+    const font = guardEmptyGlyphs(createFont(readFileSync(file)));
+    const face = { fontKey: 'plex-serif-400', kind: 'embedded', font };
+    const size = 20;
+    // Positions des lettres de « Martin » selon les chasses de la police (crénage compris), à partir de x.
+    const { positions } = font.layout('Martin');
+    const lettersFrom = (x, round = (v) => v) => {
+      let pen = x;
+      return [...'Martin'].map((out, i) => {
+        const left = pen;
+        pen += (positions[i].xAdvance * size) / font.unitsPerEm;
+        return { out, face, left: round(left), right: round(pen) };
+      });
+    };
+    const tj = async (chars, roundedChars) => {
+      const text = { kind: 'text', rect: { left: 20, right: 90, top: 30, bottom: 55 }, top: 30, chars, roundedChars };
+      Object.assign(text, { style: 's', color: [17, 24, 39, 1], letterSpacing: 0, decoration: null, rule: 'center' });
+      const blob = await writeDesignPdf({
+        width: 794,
+        pages: [[{ x0: 0, x1: 794, y0: 0, y1: 1000, pageY: 0 }]],
+        items: [text],
+        links: [],
+        band: null,
+        styles: [{ key: 's', size, baseline: 16 }],
+      });
+      const bytes = Buffer.from(await blob.arrayBuffer());
+      const raw = bytes.toString('latin1');
+      const streams = [...raw.matchAll(/stream\r?\n/g)].map((m) => {
+        const start = m.index + m[0].length;
+        try {
+          return inflateSync(bytes.subarray(start, raw.indexOf('endstream', start))).toString('latin1');
+        } catch {
+          return '';
+        }
+      });
+      return streams.join('\n').match(/\[([^\]]*)\] TJ/)[1];
+    };
+    const exact = await tj(lettersFrom(20), false);
+    // Positions relevées à une fraction de pixel des chasses : sans arrondi signalé (Chrome, qui dessine
+    // le texte là où il le dit), chaque lettre va à sa position relevée.
+    const rounded = lettersFrom(20.3, Math.round);
+    expect(await tj(rounded, false)).not.toBe(exact);
+    expect((await tj(rounded, false)).match(/<[0-9a-f]+>/g).length).toBeGreaterThan(2);
+    // Safari arrondit seulement les positions qu'il donne : le mot part de la sienne, ses lettres
+    // suivent les chasses de la police, comme sans arrondi.
+    expect(await tj(rounded, true)).toBe(exact);
+  });
 });

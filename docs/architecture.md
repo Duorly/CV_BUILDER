@@ -208,6 +208,9 @@ displays, so the PDF matches the preview and the printed PDF.
   text keeps real spaces and no "ﬁ"), synthetic bold and italic as Chrome draws them, and, like Chrome when printing,
   boxes, icons, images and baselines aligned on whole CSS pixels of the page. Standard fonts, whose widths differ
   from the displayed font, are stretched word by word (`Tz`) so no word is split when the text is extracted.
+  Safari rounds each character's measured position to the pixel: `capture.js` detects it (unequal steps along a row
+  of "x") and the writer then lets letters follow the font's advances from the start of each word. Chrome reports
+  where it draws (on Linux it rounds web font advances to the pixel), so letters stay where measured.
 - The download dialog prepares it when it opens (after the ATS PDF): it announces its page count, and recommends
   printing instead when characters would be left out or a system font replaced.
 

@@ -56,6 +56,24 @@ async function printDesign(page, app, file) {
   return pdf;
 }
 
+// Morceaux d'un même mot, que pdftotext sépare quand ses lettres sont un peu écartées (titre en capitales
+// espacées sous Linux, où Chrome arrondit au pixel les chasses des polices web, à l'impression comme dans
+// le PDF direct) : recollés quand l'écart est bien plus petit qu'une espace. Le découpage exact varie d'un
+// PDF à l'autre avec les chasses des polices intégrées, pas avec la place des lettres.
+function joinFragments(words) {
+  const out = [];
+  for (const word of words) {
+    const last = out.at(-1);
+    const gap = last ? word.left - last.right : Infinity;
+    if (last && Math.abs(word.top - last.top) < 0.2 && gap > -0.1 && gap < 0.15 * (word.bottom - word.top)) {
+      Object.assign(last, { text: last.text + word.text, right: word.right, bottom: Math.max(last.bottom, word.bottom) });
+    } else {
+      out.push({ ...word });
+    }
+  }
+  return out;
+}
+
 // Même rendu que le PDF imprimé par Chrome, page par page : mots placés au même endroit (même texte, à
 // moins de `tolerance` mm), rien de dessiné en plus ou en moins (fonds, filets, puces, icônes, photo), à
 // quelques points de lissage près, et mêmes teintes de fond, même très claires.
@@ -70,8 +88,8 @@ function expectSamePdf(direct, printed, { tolerance = 0.6, strayPixels = 12, dra
       expect(pdfStrayPixels(printed, direct, n).length, `page ${n} : dessiné en moins`).toBeLessThanOrEqual(strayPixels);
     }
     expect(pdfShadeDiff(direct, printed, n), `page ${n} : teinte des fonds`).toBeLessThan(2);
-    const ours = pdfWordBoxes(direct, n);
-    const theirs = pdfWordBoxes(printed, n);
+    const ours = joinFragments(pdfWordBoxes(direct, n));
+    const theirs = joinFragments(pdfWordBoxes(printed, n));
     // Hauteur d'un mot : celle de sa police. Avec d'autres dessins de lettres, le mot doit seulement
     // rester sur la même ligne.
     const sameLine = (a, b) =>

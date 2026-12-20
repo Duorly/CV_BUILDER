@@ -176,10 +176,12 @@ function drawRun(doc, run, item, style, registry, snap) {
     return next - n;
   });
   const wordGlyphs = (first, last) => glyphs.slice(starts[first], starts[last] + counts[last]);
-  if (aligned && face.kind === 'embedded') {
-    // Dans un mot, les lettres suivent les chasses de la police (crénage compris) à partir de la position
-    // du mot : Safari arrondit au pixel la position de chaque caractère, ce qui ferait danser les lettres.
-    // Un mot qui s'écarte trop de ces chasses garde la position relevée de chaque caractère.
+  if (aligned && face.kind === 'embedded' && item.roundedChars) {
+    // Safari arrondit au pixel la position relevée de chaque caractère, ce qui ferait danser les lettres :
+    // dans un mot, elles suivent alors les chasses de la police (crénage compris) à partir de la position
+    // du mot. Un mot qui s'écarte trop de ces chasses garde la position relevée de chaque caractère.
+    // Ailleurs (Chrome), chaque caractère reste à la position relevée, celle où le navigateur le dessine :
+    // Chrome sous Linux, par exemple, arrondit les chasses des polices web au pixel.
     const tolerance = Math.max(1.5, 0.12 * size);
     for (const [first, last] of wordSpans(run.chars)) {
       let pen = run.chars[first].left;

@@ -176,6 +176,38 @@ function decorationOf(element, stop, cache) {
   return result;
 }
 
+// Safari donne la position de chaque caractère arrondie au pixel (Range.getClientRects), d'où des pas
+// inégaux sur une suite de « x » (6, 7, 7, 6…) ; Chrome la donne au 1/64 de px, là où il dessine le texte
+// (sous Linux, il arrondit les chasses des polices web, mais toutes de la même façon). Deux tailles, au cas
+// où une chasse tomberait juste sur un pixel entier.
+function roundsCharPositions(root) {
+  const doc = root.ownerDocument;
+  const range = doc.createRange();
+  return [13.37, 11.13].some((size) => {
+    const probe = doc.createElement('span');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText =
+      'position:absolute;left:0;top:0;white-space:pre;letter-spacing:0;word-spacing:0;text-transform:none;' +
+      `font-size:${size}px`;
+    probe.textContent = 'x'.repeat(10);
+    root.appendChild(probe);
+    try {
+      const lefts = [];
+      for (let i = 0; i < 10; i += 1) {
+        range.setStart(probe.firstChild, i);
+        range.setEnd(probe.firstChild, i + 1);
+        const rect = range.getClientRects()[0];
+        if (!rect) return false;
+        lefts.push(rect.left);
+      }
+      const steps = lefts.slice(1).map((left, i) => left - lefts[i]);
+      return Math.max(...steps) - Math.min(...steps) > 0.5;
+    } finally {
+      probe.remove();
+    }
+  });
+}
+
 // Caractères d'un nœud texte, avec leur position, regroupés en lignes.
 function textItems(node, ctx, clips) {
   const parent = node.parentElement;
@@ -230,6 +262,8 @@ function textItems(node, ctx, clips) {
     color,
     letterSpacing,
     decoration,
+    // Positions des caractères arrondies par le navigateur (Safari) : writer.js suit alors les chasses.
+    roundedChars: ctx.roundedChars,
     rule: 'center',
   }));
 }
@@ -579,6 +613,7 @@ export function captureDesign(root) {
     items: [],
     links: [],
     pseudo: new Map(),
+    roundedChars: roundsCharPositions(root),
   };
   ctx.pseudo = capturePseudoElements(root, ctx);
   // La racine elle-même n'est pas dessinée (page blanche, fond de colonne à part) : seulement son contenu.
