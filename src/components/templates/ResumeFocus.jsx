@@ -15,7 +15,8 @@ import '../../styles/resume-focus.css';
 // - la formation passe dans la colonne (STYLE_COLUMNS, lib/schema.js) ; les sections libres suivent
 //   leur « Emplacement », comme sur les modèles Design et Classique.
 // Imprimé comme le modèle Design (mode « design ») : colonnes au padding répété à chaque page, fond
-// de colonne fixe (.print-sidebar-bg) que l'en-tête, opaque, recouvre en haut de la première page.
+// de colonne (.print-sidebar-bg) que l'en-tête, opaque, recouvre en haut de la première page.
+// COLUMNS : colonnes coupées indépendamment à l'impression (data-print-columns, lib/pageGeometry.js).
 
 const COLUMNS = ['.sidebar', '.main-content'];
 
@@ -243,6 +244,7 @@ export default function ResumeFocus({ data, settings, thumbnail = false }) {
       id={thumbnail ? undefined : 'resume-root'}
       lang={lang}
       style={themeStyle(s)}
+      data-print-columns={COLUMNS.join('|')}
     >
       <div className="print-sidebar-bg" aria-hidden="true" />
       {!thumbnail && <PageBreakOverlay targetRef={rootRef} mode="design" columns={COLUMNS} revision={prepared} />}

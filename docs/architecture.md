@@ -131,20 +131,37 @@ and the template picker's thumbnails both use it.
 The colour templates and the cover letter are printed by the browser ("Save as PDF"). `lib/pageGeometry.js` holds the
 geometry shared by the preview and print styles:
 
-- **`design` mode** (colour templates): no `@page` margin, so a coloured sidebar can reach the page edges. The top
-  and bottom margins are column padding, repeated on every page with `box-decoration-break: clone`. A fixed
-  `.print-sidebar-bg` element paints the sidebar background on every page.
+- **`design` mode** (colour templates): no `@page` margin, so a coloured sidebar can reach the page edges. The
+  browser does not paginate these templates itself: print engines differ (Safari repeats neither the column padding
+  at the top and bottom of each page nor the fixed sidebar background down to the bottom of the last page), and
+  print dialogs add their own margins. Instead:
+  - `paginateDesign` lays out each column on its own (the columns a template declares with `data-print-columns`, or
+    the root), without its top and bottom padding, in a hidden multi-column container whose columns are one page's
+    usable height. The browser places the breaks with its own rules (`break-inside`, headings kept with what
+    follows, orphans and widows); each element and line of text is then matched with its position in the preview.
+    Safari's multi-column layout ignores `break-after: avoid`: a heading left alone at the bottom of a page is moved
+    to the next one, with the headings just before it on that page (forced column break, in the copy only). Chrome
+    already keeps them together, so nothing changes there.
+  - On `beforeprint`, `lib/printPages.js` builds the printed pages next to the preview: one 210 × 297 mm box per
+    page, the sidebar background (`.print-sidebar-bg`) over its full height, and for each column a window onto the
+    slice of the preview that belongs to that page, placed under the column's top padding. `print.css` prints only
+    these pages; they are removed on `afterprint`. Whatever belongs to another page or column is hidden
+    (`visibility: hidden`), not just clipped, so no text is extracted twice from the PDF.
+  - The result is the same in Chrome, Edge and Safari (checked with WebKit's print engine), and matches the preview
+    and its page count. If building the pages fails, the template's own print styles (`box-decoration-break:
+    clone`, fixed `.print-sidebar-bg`) still give the right result in Chrome.
 - **`ats` mode**: `@page` margins (14 mm × the Margins setting); the on-screen padding that stands for them is
   removed when printing.
-- **Page count and page-break indicator**: `measurePrintLayout` clones the document into a hidden multi-column
-  container whose columns are the size of a printed page. Chrome fragments it with the same engine it uses for
-  printing, so the number of columns is the number of pages, and the position of each element gives the page
-  breaks drawn in the preview (`PageBreakOverlay`).
+- **Page count and page-break indicator**: `measurePrintLayout` uses the same pagination for colour templates. For
+  the ATS template and the letter, it clones the document into a hidden multi-column container whose columns are the
+  size of a printed page: the browser fragments it with the same engine it uses for printing, so the number of
+  columns is the number of pages, and the position of each element gives the page breaks drawn in the preview
+  (`PageBreakOverlay`).
 - Before calling `window.print()`, the app waits for the displayed fonts to load (at most 3 s), so a font picked just
   before printing is not replaced by a fallback.
 
-The layout is tuned for Chrome and Edge; Safari does not repeat the top margin on pages 2+. The download dialog warns
-users of other browsers.
+Safari draws pages slightly smaller than the PDF page it creates: a hairline (about 0.3 mm) stays white along the
+top edge. Firefox has not been checked; the download dialog says so to Firefox users.
 
 ## Text extraction rules
 

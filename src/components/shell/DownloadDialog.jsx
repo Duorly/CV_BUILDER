@@ -250,30 +250,21 @@ export default function DownloadDialog({
         </div>
       )}
 
-      {otherEngine && (!isLetter || browser.ios) && (
+      {(browser.ios || (browser.id === 'firefox' && !isLetter)) && (
         <div className="callout callout-warn">
           <TriangleAlert size={16} aria-hidden="true" />
           <p>
             {browser.ios ? (
-              isLetter ? (
-                <>
-                  <strong>Sur iPhone et iPad, la lettre s’enregistre depuis la fenêtre d’impression.</strong> Suivez les
-                  étapes ci-dessous : il n’y a ni imprimante ni marges à choisir.
-                </>
-              ) : (
-                <>
-                  <strong>Sur iPhone et iPad, tous les navigateurs impriment comme Safari.</strong> Pour la version
-                  design, préférez un ordinateur avec Chrome ou Edge : Safari ne répète pas la marge du haut sur les
-                  pages 2 et suivantes.
-                </>
-              )
-            ) : (
               <>
-                <strong>Vous utilisez {browser.name}.</strong> Pour la version design via l’impression, Chrome ou
-                Edge donnent le meilleur résultat
-                {browser.id === 'safari'
-                  ? ' : Safari ne répète pas la marge du haut sur les pages 2 et suivantes.'
-                  : ' : la mise en page et le compteur de pages sont réglés sur leur moteur d’impression.'}
+                <strong>Sur iPhone et iPad, {isLetter ? 'la lettre' : 'le CV'} s’enregistre depuis la fenêtre d’impression.</strong>{' '}
+                Suivez les étapes ci-dessous : il n’y a ni imprimante ni marges à choisir.
+              </>
+            ) : (
+              // La version design est imprimée page par page (src/lib/printPages.js), vérifiée avec les
+              // moteurs de Chrome / Edge et de Safari, pas avec celui de Firefox.
+              <>
+                <strong>Vous utilisez {browser.name}.</strong> La version design via l’impression est vérifiée avec
+                Chrome, Edge et Safari : si le PDF ne ressemble pas à l’aperçu, imprimez-le depuis l’un d’eux.
               </>
             )}
             {!isLetter && (

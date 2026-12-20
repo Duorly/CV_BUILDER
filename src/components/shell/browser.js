@@ -1,5 +1,5 @@
-// Moteur d'impression du navigateur. Le modèle design et le compteur de pages sont
-// réglés sur celui de Chrome / Edge ; Safari et Firefox impriment moins fidèlement.
+// Moteur d'impression du navigateur : il change les libellés de la fenêtre d'impression.
+// La version design, imprimée page par page, est vérifiée avec Chrome / Edge et Safari, pas Firefox.
 // Sur iPhone et iPad, tous les navigateurs utilisent le moteur de Safari.
 // `android` : la fenêtre d'impression est celle du système (imprimante « Enregistrer au
 // format PDF », bouton PDF), sans marges ni en-têtes à régler : l'aide est différente.

@@ -11,6 +11,7 @@ import '../../styles/resume.css';
 // Template « design » : sidebar colorée (32 %) + colonne principale.
 // Les sections suivent l'ordre de data.sections, réparties par colonne.
 
+// Colonnes coupées indépendamment à l'impression (data-print-columns, lib/pageGeometry.js).
 const COLUMNS = ['.sidebar', '.main-content'];
 
 // Mots-clés (compétences, stack technique, objectifs et outils d'une formation) : en étiquettes
@@ -295,6 +296,7 @@ export default function ResumeDesign({ data, settings, thumbnail = false }) {
       id={thumbnail ? undefined : 'resume-root'}
       lang={lang}
       style={themeStyle(s)}
+      data-print-columns={COLUMNS.join('|')}
     >
       <div className="print-sidebar-bg" aria-hidden="true" />
       {!thumbnail && <PageBreakOverlay targetRef={rootRef} mode="design" columns={COLUMNS} revision={prepared} />}

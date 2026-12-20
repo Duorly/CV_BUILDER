@@ -41,7 +41,7 @@ import {
 } from '../storage';
 import { buildFileBase, prettyUrl, absoluteUrl, sanitizePhoto, slugifyPart, telHref } from '../files';
 import { sectionTitle } from '../labels';
-import { countPages, PX_PER_MM } from '../pageGeometry';
+import { countPages, pageWindows, printColumns, PX_PER_MM } from '../pageGeometry';
 // CV fictif à l'ancien format (v1) : aucune donnée réelle dans les tests.
 import legacy from './fixtures/legacy-v1.json';
 import example from '../../data/exampleResume.json';
@@ -458,6 +458,45 @@ describe('géométrie de page', () => {
     expect(countPages(297 * PX_PER_MM, 'design')).toBe(1);
     expect(countPages(300 * PX_PER_MM, 'design')).toBe(2);
     expect(countPages(270 * PX_PER_MM, 'ats')).toBe(2);
+  });
+
+  it('colonnes imprimées : celles passées en option, sinon celles que déclare le modèle', () => {
+    const root = { getAttribute: (name) => (name === 'data-print-columns' ? '.sidebar|.main-content' : null) };
+    expect(printColumns(root)).toEqual(['.sidebar', '.main-content']);
+    expect(printColumns(root, ['.x'])).toEqual(['.x']);
+    expect(printColumns({ getAttribute: () => null })).toEqual([]);
+    expect(printColumns(null)).toEqual([]);
+  });
+
+  it('pages imprimées : chaque colonne reprend sa tranche de l’aperçu sous son padding du haut', () => {
+    const page = 297 * PX_PER_MM;
+    const side = { left: 0, right: 254, top: 0, bottom: 1500, padTop: 38, padBottom: 38, pages: 1, starts: [] };
+    const main = {
+      left: 254,
+      right: 794,
+      top: 0,
+      bottom: 1500,
+      padTop: 38,
+      padBottom: 38,
+      pages: 2,
+      starts: [{ start: 1050, prevBottom: 1040 }],
+    };
+    const windows = pageWindows({ pages: 2, width: 794, headBottom: 0, columns: [main, side] });
+    expect(windows).toHaveLength(2);
+    // Page 1 : chaque colonne depuis le haut, sur toute la largeur de la page à elles deux.
+    expect(windows[0]).toEqual([
+      { x0: 0, x1: 254, y0: 0, y1: 1500 > page ? page : 1500, pageY: 0 },
+      { x0: 254, x1: 794, y0: 0, y1: 1050, pageY: 0 },
+    ]);
+    // Page 2 : la suite de la colonne principale, sous son padding ; rien ne dépasse de la page.
+    expect(windows[1]).toEqual([{ x0: 254, x1: 794, y0: 1050, y1: 1500, pageY: 38 }]);
+  });
+
+  it('pages imprimées : l’en-tête au-dessus des colonnes a sa propre fenêtre en haut de la première page', () => {
+    const column = (left, right) => ({ left, right, top: 200, bottom: 900, padTop: 20, padBottom: 20, pages: 1, starts: [] });
+    const windows = pageWindows({ pages: 1, width: 794, headBottom: 200, columns: [column(0, 270), column(270, 794)] });
+    expect(windows[0][0]).toEqual({ x0: 0, x1: 794, y0: 0, y1: 200, pageY: 0 });
+    expect(windows[0][1]).toEqual({ x0: 0, x1: 270, y0: 200, y1: 900, pageY: 200 });
   });
 });
 

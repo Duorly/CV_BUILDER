@@ -1,5 +1,16 @@
 import { test, expect, exampleResume } from './support/fixtures.js';
-import { hasPoppler, pdfFonts, pdfInfo, pdfLines, pdfPagesText, pdfRawText, pdfUrls, POPPLER_MISSING } from './support/pdf.js';
+import {
+  hasPoppler,
+  pdfFonts,
+  pdfGrayAt,
+  pdfInfo,
+  pdfLines,
+  pdfPagesText,
+  pdfRawText,
+  pdfUrls,
+  pdfWordBoxes,
+  POPPLER_MISSING,
+} from './support/pdf.js';
 
 // h) Téléchargement : PDF ATS direct, impression ATS et design (window.print simulé, PDF
 // produit par Chrome avec les styles d'impression), texte extractible et pages cohérentes.
@@ -31,15 +42,33 @@ async function printAndCheck(page, app, { option, templateClass, file, title }) 
   await expect(app.resume).toHaveClass(templateClass);
   await page.waitForTimeout(300);
   const announced = await app.pageBadge.textContent();
-  // Chrome émet « afterprint » à la fin de page.pdf(), comme après la vraie fenêtre d'impression.
+  // Modèles en couleur : les pages A4 sont découpées par l'application juste avant l'impression
+  // (« beforeprint », src/lib/printPages.js). Écouteur ajouté après celui de l'application : il voit les pages prêtes.
+  await page.evaluate(() => {
+    window.__printedPages = null;
+    window.addEventListener('beforeprint', () => {
+      window.__printedPages = document.querySelectorAll('.print-pages > .print-page').length;
+    }, { once: true });
+  });
+  // Chrome émet « beforeprint » puis « afterprint » autour de page.pdf(), comme autour de la vraie fenêtre d'impression.
   const pdf = await app.printToPdf(file);
 
   const info = pdfInfo(pdf);
   expect(info.pageSize).toContain('(A4)');
   // Le compteur affiché annonce le nombre de pages réellement imprimées.
   expect(announced).toBe(pagesLabel(info.pages));
+  const design = !/resume-ats-template/.test(String(templateClass));
+  expect(await page.evaluate(() => window.__printedPages)).toBe(design ? info.pages : 0);
+  // Les pages découpées pour l'impression disparaissent ensuite.
+  await expect(page.locator('.print-pages')).toHaveCount(0);
   const pages = pdfPagesText(pdf);
   pages.forEach((text, i) => expect(text.length, `page ${i + 1} vide`).toBeGreaterThan(20));
+  // Marge en haut et en bas de chaque page (padding des colonnes ou marges @page), texte jamais rogné au bord.
+  for (let n = 1; n <= info.pages; n += 1) {
+    const words = pdfWordBoxes(pdf, n);
+    expect(Math.min(...words.map((w) => w.top)), `haut de la page ${n}`).toBeGreaterThan(7);
+    expect(Math.max(...words.map((w) => w.bottom)), `bas de la page ${n}`).toBeLessThan(290);
+  }
   const all = pages.join(' ');
   for (const text of UI_TEXT) expect(all).not.toContain(text);
   await app.finishPrint();
@@ -135,6 +164,11 @@ test('un CV long sur plusieurs pages : compteur et PDF concordent, sans page bla
     file: 'long-design.pdf',
   });
   expect(design.info.pages).toBeGreaterThanOrEqual(2);
+  // Chaque page n'imprime que sa part du CV : aucun texte en double dans le PDF (un texte seulement
+  // rogné y resterait, et un logiciel de recrutement le lirait deux fois).
+  const occurrences = (text) => design.all.split(text).length - 1;
+  for (const n of [1, 2, 3, 4]) expect(occurrences(`${exampleResume.experiences[0].title} ${n}`)).toBe(1);
+  expect(occurrences('Camille Martin')).toBe(1);
   const ats = await printAndCheck(page, app, {
     option: /PDF ATS via l’impression/,
     templateClass: /resume-ats-template/,
@@ -178,6 +212,14 @@ test('modèle Classique : imprimé comme « PDF design », même avec le modèle
   }
   expect(all).toContain('camille-martin-exemple');
   expect(all).not.toContain('camille-martinexemple');
+  // Fond vert foncé de la colonne jusqu'aux bords de chaque page, y compris tout en bas de la dernière ;
+  // la colonne principale reste blanche jusqu'au bord.
+  for (let n = 1; n <= info.pages; n += 1) {
+    for (const y of [0.002, 0.998]) {
+      expect(pdfGrayAt(pdf, n, 0.01, y), `colonne, page ${n}, ${y < 0.5 ? 'haut' : 'bas'}`).toBeLessThan(128);
+      expect(pdfGrayAt(pdf, n, 0.99, y), `page ${n}, bord droit`).toBe(255);
+    }
+  }
   // Police du modèle, intégrée en TrueType (jamais en Type 3).
   const fonts = pdfFonts(pdf);
   expect(fonts.filter((f) => f.type === 'Type 3')).toEqual([]);

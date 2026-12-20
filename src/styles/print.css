@@ -8,6 +8,12 @@
   margin: 0;
 }
 
+/* Pages imprimables d'un modèle en couleur (src/lib/printPages.js) : ajoutées juste avant
+   l'impression, jamais affichées à l'écran. */
+.print-pages {
+  display: none;
+}
+
 @media print {
   :root,
   html,
@@ -78,5 +84,64 @@
   .resume-container * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  /* ── Modèles en couleur : impression page par page (src/lib/printPages.js) ──
+     Quand les pages sont prêtes, elles seules s'impriment, à la place du document affiché. */
+  .print-area:has(> .print-pages) > :not(.print-pages) {
+    display: none !important;
+  }
+
+  .print-pages {
+    display: block !important;
+  }
+
+  /* Une boîte A4 par page : ni marge, ni padding, ni débordement. La page garde les classes et
+     les variables du modèle (couleurs) ; son fond est blanc, celui de la colonne est .print-sidebar-bg. */
+  .resume-container.print-page {
+    display: block !important;
+    position: relative !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    /* Taille fixe et contenu isolé : le moteur d'impression ne fragmente rien à l'intérieur (Safari
+       décalerait sinon les lignes des fenêtres qui chevauchent, dans le flux, la limite d'une page). */
+    contain: strict;
+    break-before: auto;
+    break-after: page;
+    break-inside: avoid;
+  }
+
+  .resume-container.print-page:last-child {
+    break-after: auto;
+  }
+
+  /* Fond de la colonne : sur toute la hauteur de chaque page. */
+  .print-page > .print-sidebar-bg {
+    position: absolute !important;
+  }
+
+  /* Fenêtre d'une colonne sur sa tranche du document (copie entière, décalée et rognée). */
+  .print-page > .print-window {
+    position: absolute;
+    z-index: 1;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .print-window > .resume-container {
+    position: absolute !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
   }
 }

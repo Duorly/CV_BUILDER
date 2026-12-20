@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { flushSync } from 'react-dom';
 import { Shrink, TriangleAlert, ZoomIn, ZoomOut } from 'lucide-react';
 import { bodyTextPt, measurePages } from '../../lib/pageGeometry';
+import { preparePrintPages, removePrintPages } from '../../lib/printPages';
 import { FONT_SCALE_MIN } from '../../lib/schema';
 import { defaultStorage } from '../../lib/storage';
 import { formatNumber } from './format';
@@ -46,6 +47,22 @@ export default function PreviewFrame({
   useEffect(() => {
     onPagesChange?.(pages);
   }, [pages, onPagesChange]);
+
+  // Modèles en couleur : imprimés page par page, découpées juste avant l'impression (quelle que
+  // soit la façon de la lancer : « Télécharger » ou le menu du navigateur), retirées ensuite.
+  useEffect(() => {
+    if (mode !== 'design') return undefined;
+    const area = areaRef.current;
+    const before = () => preparePrintPages(area);
+    const after = () => removePrintPages(area);
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => {
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+      removePrintPages(area);
+    };
+  }, [mode]);
 
   const countPagesNow = useCallback(() => {
     const doc = areaRef.current?.firstElementChild;

@@ -66,3 +66,25 @@ export function pdfFonts(file) {
 export function pdfRawText(file) {
   return execFileSync('pdftotext', ['-raw', '-enc', 'UTF-8', file, '-'], { encoding: 'utf8' });
 }
+
+// Mots d'une page avec leur position, en mm depuis le haut et la gauche de la page : [{ text, top, bottom, left, right }].
+export function pdfWordBoxes(file, page) {
+  const out = execFileSync('pdftotext', ['-bbox', '-f', String(page), '-l', String(page), '-enc', 'UTF-8', file, '-'], {
+    encoding: 'utf8',
+  });
+  const mm = (pt) => (Number(pt) * 25.4) / 72;
+  return Array.from(out.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<\/word>/g)).map(
+    ([, xMin, yMin, xMax, yMax, text]) => ({ text, top: mm(yMin), bottom: mm(yMax), left: mm(xMin), right: mm(xMax) }),
+  );
+}
+
+// Niveau de gris (0 noir – 255 blanc) d'un point d'une page, en fractions de sa largeur et de sa hauteur.
+export function pdfGrayAt(file, page, xFrac, yFrac) {
+  const pgm = execFileSync('pdftoppm', ['-r', '30', '-gray', '-f', String(page), '-l', String(page), file]);
+  // En-tête PGM binaire : « P5 », largeur hauteur, valeur max, puis un octet par pixel.
+  const header = pgm.toString('latin1', 0, 64).match(/^P5\s+(\d+)\s+(\d+)\s+(\d+)\s/);
+  const [width, height] = [Number(header[1]), Number(header[2])];
+  const x = Math.min(width - 1, Math.floor(xFrac * width));
+  const y = Math.min(height - 1, Math.floor(yFrac * height));
+  return pgm[header[0].length + y * width + x];
+}

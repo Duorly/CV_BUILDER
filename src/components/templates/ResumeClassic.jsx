@@ -14,6 +14,7 @@ import '../../styles/resume-classic.css';
 // colonne principale ouverte par le poste visé (et son sous-titre). Mots-clés en texte (« Catégorie : a, b, c »), dates
 // alignées à droite. Mêmes colonnes et même impression que le modèle Design (mode « design »).
 
+// Colonnes coupées indépendamment à l'impression (data-print-columns, lib/pageGeometry.js).
 const COLUMNS = ['.sidebar', '.main-content'];
 
 // « Stack technique : Java, Angular » : libellé en gras, mots-clés à la suite.
@@ -245,6 +246,7 @@ export default function ResumeClassic({ data, settings, thumbnail = false }) {
       id={thumbnail ? undefined : 'resume-root'}
       lang={lang}
       style={themeStyle(s)}
+      data-print-columns={COLUMNS.join('|')}
     >
       <div className="print-sidebar-bg" aria-hidden="true" />
       {!thumbnail && <PageBreakOverlay targetRef={rootRef} mode="design" columns={COLUMNS} revision={prepared} />}

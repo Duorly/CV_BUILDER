@@ -219,10 +219,10 @@ Le nom de fichier proposé est déjà le bon : `CV_Prénom_Nom_Entreprise.pdf` p
 `CV_Prénom_Nom_Entreprise_couleur.pdf` pour la version design (`_colour` pour un CV en anglais), pour ne pas les
 confondre. La fenêtre « Télécharger » indique le nom de chaque option.
 
-**Quel navigateur ?** Pour la version design via l’impression, utilisez **Chrome** ou **Edge** : Safari ne répète pas
-la marge du haut sur les pages 2 et suivantes, et la mise en page est réglée sur le moteur de Chrome. La fenêtre
-« Télécharger » vous prévient si vous êtes sous Safari, Firefox, iPhone ou iPad. Le **PDF ATS — téléchargement
-direct** fonctionne dans tous les navigateurs.
+**Quel navigateur ?** La version design est découpée en pages A4 par l’application avant l’impression : elle sort
+comme dans l’aperçu, avec ses marges en haut et en bas de chaque page et le fond de la colonne jusqu’aux bords, dans
+**Chrome**, **Edge** et **Safari**. Elle n’a pas été vérifiée avec Firefox : la fenêtre « Télécharger » le rappelle.
+Le **PDF ATS — téléchargement direct** fonctionne dans tous les navigateurs.
 
 **Sur iPhone et iPad**, la fenêtre d’impression n’a ni « Destination » ni « Marges » : touchez l’icône **Partager**
 en haut de l’aperçu d’impression, puis **Enregistrer dans Fichiers**. La fenêtre « Télécharger » donne ces étapes,
