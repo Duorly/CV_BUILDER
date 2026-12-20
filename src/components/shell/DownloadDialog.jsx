@@ -33,11 +33,15 @@ function Option({ icon: Icon, title, badge, fileName, children, onClick, disable
 }
 
 const pagesLabel = (n) => `${n} page${n > 1 ? 's' : ''}`;
+// Pages d'un PDF direct préparé à l'ouverture ; rien si sa préparation a échoué (nouvel essai au clic).
+const pagesNote = (pages, failed) =>
+  pages ? `Ce PDF fait ${pagesLabel(pages)}.` : failed ? '' : 'Calcul du nombre de pages…';
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-// Fenêtre « Télécharger » : PDF texte direct (ATS) ou impression du navigateur.
-// Le PDF direct est préparé dès l'ouverture (onPreparePdf) : la fenêtre annonce son
-// nombre de pages réel, puisque sa mise en page n'est pas celle de l'aperçu.
+// Fenêtre « Télécharger » : PDF texte directs (ATS et design) ou impression du navigateur.
+// Les PDF directs sont préparés dès l'ouverture (onPreparePdf, puis onPrepareDesignPdf) : la fenêtre
+// annonce leur nombre de pages réel (celui du PDF ATS diffère de l'aperçu), et ce que le PDF design
+// direct ne peut pas reprendre (emoji, police du système).
 // previewPages : pages de l'aperçu ATS affiché (modèle ATS seulement), pour signaler un PDF direct plus long.
 // designLabel : nom du modèle en couleur du CV (« Design », « Classique » ou « Expert »), celui du « PDF design » ;
 // designLayout : sa mise en page en quelques mots (« deux colonnes »).
@@ -53,16 +57,18 @@ export default function DownloadDialog({
   hasPhoto = false,
   altered = null,
   onPreparePdf,
+  onPrepareDesignPdf,
   onDirectPdf,
   onShowAtsPreview,
   onShowDesignPreview,
   onPrint,
   onClose,
 }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [prepared, setPrepared] = useState(null); // { blob, name, pages }
-  const preparing = useRef(null);
+  const [busy, setBusy] = useState(null); // option en cours : 'ats' | 'design'
+  const [error, setError] = useState(null); // { kind: 'ats' | 'design', message }
+  const [prepared, setPrepared] = useState({ ats: null, design: null }); // { blob, name, pages, … }
+  const [failed, setFailed] = useState({ ats: false, design: false }); // préparation échouée : pages inconnues
+  const preparing = useRef({ ats: null, design: null });
   const [browser] = useState(currentPrintBrowser);
   // Chaque option a son nom de fichier : la version design ne remplace pas la version ATS.
   const fileName = `${fileBase}.pdf`;
@@ -70,34 +76,49 @@ export default function DownloadDialog({
   const isLetter = view === 'letter';
 
   useEffect(() => {
-    if (isLetter || !onPreparePdf) return undefined;
+    if (isLetter) return undefined;
     let alive = true;
-    const promise = onPreparePdf(fileName);
-    preparing.current = promise;
-    // Un échec est signalé au clic sur l'option (nouvel essai), pas à l'ouverture.
-    promise.then(
-      (result) => alive && setPrepared(result),
-      () => {},
-    );
+    const keep = (kind, promise) => {
+      preparing.current[kind] = promise;
+      // Un échec est signalé au clic sur l'option (nouvel essai), pas à l'ouverture.
+      promise.then(
+        (result) => alive && setPrepared((current) => ({ ...current, [kind]: result })),
+        () => alive && setFailed((current) => ({ ...current, [kind]: true })),
+      );
+      return promise;
+    };
+    const ats = onPreparePdf ? keep('ats', onPreparePdf(fileName)) : Promise.resolve();
+    // Le PDF design ensuite : les deux occupent le navigateur, le PDF ATS est le plus demandé.
+    if (onPrepareDesignPdf) {
+      keep(
+        'design',
+        ats
+          .catch(() => {})
+          .then(() => {
+            if (!alive) throw new Error('Fenêtre fermée');
+            return onPrepareDesignPdf(designFileName);
+          }),
+      );
+    }
     return () => {
       alive = false;
     };
     // Une seule fois : la fenêtre est modale, le CV ne change pas tant qu'elle est ouverte.
   }, []);
 
-  const direct = async () => {
-    setBusy(true);
-    setError('');
+  const direct = async (kind) => {
+    setBusy(kind);
+    setError(null);
     try {
-      let result = prepared || (await preparing.current?.catch(() => null));
-      if (!result) result = await onPreparePdf(fileName);
+      let result = prepared[kind] || (await preparing.current[kind]?.catch(() => null));
+      if (!result) result = await (kind === 'design' ? onPrepareDesignPdf(designFileName) : onPreparePdf(fileName));
       await onDirectPdf(result);
       onClose();
     } catch (err) {
       console.error(err);
       const message = String(err?.message || 'Le PDF n’a pas pu être créé').trim();
-      setError(/[.!?…]$/.test(message) ? message : `${message}.`);
-      setBusy(false);
+      setError({ kind, message: /[.!?…]$/.test(message) ? message : `${message}.` });
+      setBusy(null);
     }
   };
 
@@ -105,11 +126,19 @@ export default function DownloadDialog({
   const backgroundsLabel = otherEngine ? 'Imprimer les arrière-plans' : 'Graphiques d’arrière-plan';
   const lost = altered?.fragments?.length ? altered : null;
   const symbols = altered?.symbols?.length ? altered.symbols : null;
-  const pages = prepared?.pages || 0;
+  const pages = prepared.ats?.pages || 0;
   // Aperçu ATS (et son impression) sur moins de pages que le PDF direct, par exemple après
   // « Ajuster à 1 page » : c'est l'impression, fidèle à l'aperçu, qui est recommandée.
   const longerThanPreview = template === 'ats' && previewPages > 0 && pages > previewPages;
   const preferPrint = Boolean(lost) || longerThanPreview;
+  // PDF design direct : caractères sans police dans le PDF (emoji…), police du système remplacée.
+  const design = prepared.design;
+  const designPages = design?.pages || 0;
+  const designMissing = design?.missing?.length ? design.missing : null;
+  const designSubstitutes = design?.substitutes?.length ? design.substitutes : null;
+  const preferDesignPrint = Boolean(designMissing || designSubstitutes);
+  // Ce que l'impression garde, elle : « tous les caractères », « la police », ou les deux.
+  const designKept = [designMissing && 'tous les caractères', designSubstitutes && 'la police'].filter(Boolean).join(' et ');
 
   return (
     <Modal
@@ -118,7 +147,7 @@ export default function DownloadDialog({
       dismissible={!busy}
       size="lg"
       footer={
-        <button type="button" className="btn" onClick={onClose} disabled={busy}>
+        <button type="button" className="btn" onClick={onClose} disabled={Boolean(busy)}>
           Fermer
         </button>
       }
@@ -149,16 +178,16 @@ export default function DownloadDialog({
                 title="PDF ATS — téléchargement direct"
                 badge={preferPrint ? null : 'Recommandé pour les sites carrières'}
                 fileName={fileName}
-                onClick={direct}
-                disabled={busy}
-                busy={busy}
+                onClick={() => direct('ats')}
+                disabled={Boolean(busy)}
+                busy={busy === 'ats'}
                 autoFocus={!preferPrint}
               >
-                {busy
+                {busy === 'ats'
                   ? 'Préparation du PDF… (quelques secondes la première fois)'
                   : 'Une colonne sobre, sans photo ni couleurs de fond, texte lisible par les logiciels de recrutement, liens cliquables. Le fichier est téléchargé directement.'}
                 <span className={`dl-option-pages${pages > 1 ? ' is-warn' : ''}`} aria-live="polite">
-                  {pages ? `Ce PDF fait ${pagesLabel(pages)}.` : 'Calcul du nombre de pages…'}
+                  {pagesNote(pages, failed.ats)}
                 </span>
               </Option>
               {longerThanPreview && (
@@ -176,7 +205,7 @@ export default function DownloadDialog({
                     {hasPhoto ? ', sans votre photo' : ''}, d’où un nombre de pages parfois différent.
                   </span>
                   {onShowAtsPreview && (
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={onShowAtsPreview} disabled={busy}>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={onShowAtsPreview} disabled={Boolean(busy)}>
                       <Eye size={14} aria-hidden="true" />
                       Voir l’aperçu ATS
                     </button>
@@ -190,7 +219,7 @@ export default function DownloadDialog({
               badge={preferPrint ? 'Recommandé pour votre CV' : null}
               fileName={fileName}
               onClick={() => onPrint('ats')}
-              disabled={busy}
+              disabled={Boolean(busy)}
               autoFocus={preferPrint}
             >
               Même version une colonne, mise en page par votre navigateur
@@ -203,26 +232,50 @@ export default function DownloadDialog({
             <div className="dl-option-group">
               <Option
                 icon={Palette}
-                title="PDF design via l’impression"
-                badge="Pour un envoi par e-mail"
+                title="PDF design — téléchargement direct"
+                badge={preferDesignPrint ? null : 'Pour un envoi par e-mail'}
                 fileName={designFileName}
-                onClick={() => onPrint('design')}
-                disabled={busy}
+                onClick={() => direct('design')}
+                disabled={Boolean(busy)}
+                busy={busy === 'design'}
               >
-                {template === 'ats'
-                  ? `${capitalize(designLayout)} et vos couleurs : c’est le modèle ${designLabel}, et non l’aperçu affiché (modèle ATS). À envoyer directement à un recruteur.`
-                  : `${capitalize(designLayout)} et vos couleurs, comme dans l’aperçu. À envoyer directement à un recruteur.`}
+                {busy === 'design'
+                  ? 'Préparation du PDF… (quelques secondes la première fois)'
+                  : template === 'ats'
+                    ? `${capitalize(designLayout)} et vos couleurs : c’est le modèle ${designLabel}, et non l’aperçu affiché (modèle ATS). À envoyer directement à un recruteur. Le fichier est téléchargé directement.`
+                    : `${capitalize(designLayout)} et vos couleurs, comme dans l’aperçu. À envoyer directement à un recruteur. Le fichier est téléchargé directement.`}
+                <span className="dl-option-pages" aria-live="polite">
+                  {pagesNote(designPages, failed.design)}
+                </span>
               </Option>
               {template === 'ats' && onShowDesignPreview && (
                 <p className="dl-option-note">
                   <span>Vérifiez sa mise en page avant de l’envoyer : elle n’est pas affichée en ce moment.</span>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={onShowDesignPreview} disabled={busy}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={onShowDesignPreview}
+                    disabled={Boolean(busy)}
+                  >
                     <Eye size={14} aria-hidden="true" />
                     Voir l’aperçu {designLabel}
                   </button>
                 </p>
               )}
             </div>
+            <Option
+              icon={Printer}
+              title="PDF design via l’impression"
+              badge={preferDesignPrint ? 'Recommandé pour votre CV' : null}
+              fileName={designFileName}
+              onClick={() => onPrint('design')}
+              disabled={Boolean(busy)}
+            >
+              Même version {designLabel}, mise en page par votre navigateur
+              {preferDesignPrint
+                ? `, qui garde ${designKept} de votre CV.`
+                : '. Utile si le téléchargement direct ne fonctionne pas.'}
+            </Option>
           </>
         )}
       </div>
@@ -250,21 +303,52 @@ export default function DownloadDialog({
         </div>
       )}
 
+      {designMissing && !isLetter && (
+        <div className="callout callout-warn" role="note">
+          <TriangleAlert size={16} aria-hidden="true" />
+          <p>
+            <strong>Le PDF design direct ne peut pas écrire certains caractères de votre CV :</strong>{' '}
+            {designMissing.map((c) => `« ${c} »`).join(', ')}. Ils en seraient retirés. Pour les garder, choisissez
+            plutôt <strong>PDF design via l’impression</strong>.
+          </p>
+        </div>
+      )}
+
+      {designSubstitutes && !isLetter && (
+        <div className="callout" role="note">
+          <Info size={16} aria-hidden="true" />
+          <p>
+            {designSubstitutes.map(({ from, to }) => (
+              <span key={from}>
+                La police <strong>{from}</strong>, celle de votre ordinateur, ne peut pas être intégrée au{' '}
+                <strong>PDF design — téléchargement direct</strong> : elle y est remplacée par {to}.{' '}
+              </span>
+            ))}
+            Pour la garder, choisissez <strong>PDF design via l’impression</strong>, ou une autre police dans
+            « Apparence ».
+          </p>
+        </div>
+      )}
+
       {(browser.ios || (browser.id === 'firefox' && !isLetter)) && (
         <div className="callout callout-warn">
           <TriangleAlert size={16} aria-hidden="true" />
           <p>
             {browser.ios ? (
               <>
-                <strong>Sur iPhone et iPad, {isLetter ? 'la lettre' : 'le CV'} s’enregistre depuis la fenêtre d’impression.</strong>{' '}
+                <strong>
+                  Sur iPhone et iPad, {isLetter ? 'la lettre s’enregistre' : 'un PDF « via l’impression » s’enregistre'}{' '}
+                  depuis la fenêtre d’impression.
+                </strong>{' '}
                 Suivez les étapes ci-dessous : il n’y a ni imprimante ni marges à choisir.
               </>
             ) : (
-              // La version design est imprimée page par page (src/lib/printPages.js), vérifiée avec les
-              // moteurs de Chrome / Edge et de Safari, pas avec celui de Firefox.
+              // La version design est découpée en pages par l'application (src/lib/pageGeometry.js), pour
+              // l'impression comme pour le PDF direct : vérifiée avec les moteurs de Chrome / Edge et de
+              // Safari, pas avec celui de Firefox.
               <>
-                <strong>Vous utilisez {browser.name}.</strong> La version design via l’impression est vérifiée avec
-                Chrome, Edge et Safari : si le PDF ne ressemble pas à l’aperçu, imprimez-le depuis l’un d’eux.
+                <strong>Vous utilisez {browser.name}.</strong> Les PDF design sont vérifiés avec Chrome, Edge et
+                Safari : si le PDF ne ressemble pas à l’aperçu, créez-le depuis l’un d’eux.
               </>
             )}
             {!isLetter && (
@@ -281,7 +365,10 @@ export default function DownloadDialog({
         <div className="callout callout-danger" role="alert">
           <CircleAlert size={16} aria-hidden="true" />
           <p>
-            {error} Vous pouvez aussi choisir « PDF ATS via l’impression » : le résultat est équivalent.
+            {error.message}{' '}
+            {error.kind === 'design'
+              ? 'Vous pouvez aussi choisir « PDF design via l’impression » : même mise en page.'
+              : 'Vous pouvez aussi choisir « PDF ATS via l’impression » : le résultat est équivalent.'}
           </p>
         </div>
       )}

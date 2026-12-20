@@ -67,3 +67,36 @@ export async function downloadResumePdf({ prepared, ...options } = {}) {
   const { blob, name } = prepared || (await renderResumePdf(options));
   downloadBlob(blob, name);
 }
+
+// Génère la version design du CV (modèle en couleur, tel qu'affiché par le navigateur) en PDF texte,
+// sans la télécharger (lib/designPdf/). Retourne { blob, name, pages, missing, substitutes } :
+// missing, caractères qu'aucune police du PDF ne peut écrire (emoji…), omis ; substitutes, polices
+// du système remplacées par une police standard du PDF (Georgia → Times).
+export async function renderDesignPdf({ data, settings, fileName } = {}) {
+  const name = pdfFileName(fileName);
+  let designPdf;
+  try {
+    designPdf = await import('./designPdf');
+  } catch (error) {
+    throw new Error(
+      "Le module de création du PDF n'a pas pu être chargé (connexion interrompue ou application mise à jour). Rechargez la page puis réessayez.",
+      { cause: error },
+    );
+  }
+  const cleanData = normalizeData(data);
+  try {
+    const result = await designPdf.renderDesignPdf({
+      data: cleanData,
+      settings: normalizeSettings(settings),
+      meta: {
+        title: name.slice(0, -'.pdf'.length),
+        author: cleanData.personalInfo.name.trim(),
+        subject: ['Curriculum vitae', cleanData.personalInfo.title.trim()].filter(Boolean).join(' – '),
+      },
+    });
+    return { ...result, name };
+  } catch (error) {
+    console.error('Création du PDF design impossible', error);
+    throw new Error('La création du PDF design a échoué.', { cause: error });
+  }
+}

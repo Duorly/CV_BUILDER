@@ -31,6 +31,7 @@ test('dupliquer, renommer, basculer et supprimer une version', async ({ page, ap
     'CV_Camille_Martin_Decathlon.pdf',
     'CV_Camille_Martin_Decathlon.pdf',
     'CV_Camille_Martin_Decathlon_couleur.pdf',
+    'CV_Camille_Martin_Decathlon_couleur.pdf',
   ]);
   await download.getByRole('button', { name: 'Fermer' }).first().click();
   await expect(download).toHaveCount(0);

@@ -3,12 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const toBlob = vi.fn();
 const pdf = vi.fn(() => ({ toBlob }));
 const downloadBlob = vi.fn();
+const renderDesign = vi.fn();
 
 vi.mock('@react-pdf/renderer', () => ({ pdf }));
+vi.mock('../designPdf', () => ({ renderDesignPdf: renderDesign }));
 vi.mock('../../components/pdf/ResumePdfDocument', () => ({ default: function ResumePdfDocument() {} }));
 vi.mock('../files', () => ({ downloadBlob }));
 
-const { countPdfPages, downloadResumePdf, pdfFileName, renderResumePdf } = await import('../pdfExport');
+const { countPdfPages, downloadResumePdf, pdfFileName, renderDesignPdf, renderResumePdf } = await import('../pdfExport');
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -78,5 +80,40 @@ describe('downloadResumePdf', () => {
     expect(error.message).toMatch(/n'a pas pu être chargé/);
     expect(downloadBlob).not.toHaveBeenCalled();
     vi.doUnmock('@react-pdf/renderer');
+  });
+});
+
+describe('renderDesignPdf', () => {
+  it('prépare la version design à partir de données normalisées, sans la télécharger', async () => {
+    const blob = new Blob(['%PDF-1.3']);
+    renderDesign.mockResolvedValue({ blob, pages: 2, missing: ['✨'], substitutes: [] });
+
+    const prepared = await renderDesignPdf({
+      data: { personalInfo: { name: ' Camille Martin ', title: 'Chargée de communication' } },
+      settings: { lang: 'en', fontScale: 9, designStyle: 'classic' },
+      fileName: 'CV_Camille_Martin_couleur',
+    });
+
+    expect(prepared).toEqual({ blob, pages: 2, missing: ['✨'], substitutes: [], name: 'CV_Camille_Martin_couleur.pdf' });
+    const { data, settings, meta } = renderDesign.mock.calls[0][0];
+    expect(data.sections.length).toBeGreaterThan(0);
+    expect(settings).toMatchObject({ lang: 'en', fontScale: 1.3, designStyle: 'classic' });
+    expect(meta).toEqual({
+      title: 'CV_Camille_Martin_couleur',
+      author: 'Camille Martin',
+      subject: 'Curriculum vitae – Chargée de communication',
+    });
+    expect(downloadBlob).not.toHaveBeenCalled();
+  });
+
+  it('remonte un message en français si la génération échoue', async () => {
+    const cause = new Error('boom');
+    renderDesign.mockRejectedValue(cause);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const error = await renderDesignPdf({ data: {}, settings: {}, fileName: 'CV' }).catch((e) => e);
+
+    expect(error.message).toBe('La création du PDF design a échoué.');
+    expect(error.cause).toBe(cause);
   });
 });

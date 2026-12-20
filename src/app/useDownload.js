@@ -1,6 +1,6 @@
-// Fenêtre « Télécharger » : PDF ATS direct, impression (PDF design, PDF ATS, lettre) et retours
-// vers l'aperçu du modèle voulu.
-import { downloadResumePdf, renderResumePdf } from '../lib/pdfExport';
+// Fenêtre « Télécharger » : PDF ATS et PDF design directs, impression (PDF design, PDF ATS, lettre) et
+// retours vers l'aperçu du modèle voulu.
+import { downloadResumePdf, renderDesignPdf, renderResumePdf } from '../lib/pdfExport';
 import { designStyleLabel, designStyleLayout } from '../lib/schema';
 
 // setPrintOverride : modèle forcé le temps d'une impression (null ensuite).
@@ -40,13 +40,16 @@ export function useDownload({ store, notify, setDialog, setMobilePane, setPrintO
     requestAnimationFrame(() => requestAnimationFrame(() => afterFonts(print)));
   };
 
-  // Le PDF direct est généré dès l'ouverture de la fenêtre « Télécharger » : elle annonce
-  // ainsi son nombre de pages réel, et le téléchargement reprend ce même fichier.
+  // Les PDF directs sont générés dès l'ouverture de la fenêtre « Télécharger » : elle annonce
+  // ainsi leur nombre de pages réel, et le téléchargement reprend ce même fichier.
   const preparePdf = (fileName) => renderResumePdf({ data: cv.data, settings: cv.settings, fileName });
+  // Version design : le modèle en couleur choisi, même quand l'aperçu affiche le modèle ATS.
+  const prepareDesignPdf = (fileName) => renderDesignPdf({ data: cv.data, settings: cv.settings, fileName });
   // « Ajuster à 1 page » (modèle ATS) vérifie aussi le PDF direct, dont la mise en page diffère de l'aperçu.
   const pdfPagesAt = (fontScale) =>
     renderResumePdf({ data: cv.data, settings: { ...cv.settings, fontScale } }).then((result) => result.pages);
 
+  // Télécharge un PDF direct déjà préparé (version ATS ou design).
   const directPdf = async (prepared) => {
     await downloadResumePdf({ prepared });
     notify(`PDF téléchargé : ${prepared.name}`, { tone: 'success' });
@@ -57,7 +60,7 @@ export function useDownload({ store, notify, setDialog, setMobilePane, setPrintO
     setMobilePane('preview');
     store.updateSettings({ template: 'design' });
     notify(
-      `Aperçu ${designStyleLabel(cv.settings)} affiché : ${designStyleLayout(cv.settings)} et vos couleurs, comme le « PDF design via l’impression ». Le modèle se change dans « Apparence ».`,
+      `Aperçu ${designStyleLabel(cv.settings)} affiché : ${designStyleLayout(cv.settings)} et vos couleurs, comme le « PDF design ». Le modèle se change dans « Apparence ».`,
       { duration: 8000 },
     );
   };
@@ -72,5 +75,5 @@ export function useDownload({ store, notify, setDialog, setMobilePane, setPrintO
     );
   };
 
-  return { startPrint, preparePdf, pdfPagesAt, directPdf, showDesignPreview, showAtsPreview };
+  return { startPrint, preparePdf, prepareDesignPdf, pdfPagesAt, directPdf, showDesignPreview, showAtsPreview };
 }

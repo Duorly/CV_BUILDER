@@ -82,6 +82,7 @@ test('PDF ATS en téléchargement direct : fichier nommé, texte extractible, no
   const fileOf = (option) => dialog.getByRole('button', { name: option }).locator('.dl-option-file code');
   await expect(fileOf(/PDF ATS — téléchargement direct/)).toHaveText('CV_Camille_Martin.pdf');
   await expect(fileOf(/PDF ATS via l’impression/)).toHaveText('CV_Camille_Martin.pdf');
+  await expect(fileOf(/PDF design — téléchargement direct/)).toHaveText('CV_Camille_Martin_couleur.pdf');
   await expect(fileOf(/PDF design via l’impression/)).toHaveText('CV_Camille_Martin_couleur.pdf');
   const download = await app.download(() => dialog.getByRole('button', { name: /PDF ATS — téléchargement direct/ }).click());
   expect(download.name).toBe('CV_Camille_Martin.pdf');
@@ -196,7 +197,7 @@ test('modèle Classique : imprimé comme « PDF design », même avec le modèle
 
   // La fenêtre nomme le modèle en couleur choisi, et propose son aperçu.
   const dialog = await openDownload(page, app);
-  await expect(dialog.getByRole('button', { name: /PDF design via l’impression/ })).toContainText('c’est le modèle Classique');
+  await expect(dialog.getByRole('button', { name: /PDF design — téléchargement direct/ })).toContainText('c’est le modèle Classique');
   await expect(dialog.getByRole('button', { name: 'Voir l’aperçu Classique' })).toBeVisible();
   await page.keyboard.press('Escape');
 
@@ -242,7 +243,7 @@ test('modèle Expert : imprimé comme « PDF design », une colonne sur plusieur
 
   // La fenêtre décrit la mise en page du modèle affiché.
   const dialog = await openDownload(page, app);
-  await expect(dialog.getByRole('button', { name: /PDF design via l’impression/ })).toContainText(
+  await expect(dialog.getByRole('button', { name: /PDF design — téléchargement direct/ })).toContainText(
     'Une colonne pleine largeur, dates dans la marge et vos couleurs, comme dans l’aperçu',
   );
   await page.keyboard.press('Escape');
@@ -275,7 +276,7 @@ test('modèle Focus : imprimé comme « PDF design », la formation dans la colo
   await app.setTemplate('Focus');
 
   const dialog = await openDownload(page, app);
-  await expect(dialog.getByRole('button', { name: /PDF design via l’impression/ })).toContainText(
+  await expect(dialog.getByRole('button', { name: /PDF design — téléchargement direct/ })).toContainText(
     'Deux colonnes, la formation à gauche et vos couleurs, comme dans l’aperçu',
   );
   await page.keyboard.press('Escape');
@@ -298,7 +299,7 @@ test('PDF direct : la fenêtre annonce ses pages réelles et propose de voir sa 
   // Modèle Design : l'aperçu tient sur une page, la version ATS en une colonne non.
   await expect(app.pageBadge).toHaveText('1 page');
   const dialog = await openDownload(page, app);
-  const announced = dialog.locator('.dl-option-pages');
+  const announced = dialog.getByRole('button', { name: /PDF ATS — téléchargement direct/ }).locator('.dl-option-pages');
   await expect(announced).toHaveText(/^Ce PDF fait \d+ pages?\.$/);
   await expect(dialog.getByRole('button', { name: /PDF ATS — téléchargement direct/ })).toContainText('sans photo');
   const download = await app.download(() => dialog.getByRole('button', { name: /PDF ATS — téléchargement direct/ }).click());
@@ -306,7 +307,9 @@ test('PDF direct : la fenêtre annonce ses pages réelles et propose de voir sa 
   expect(pages).toBeGreaterThan(1);
 
   const again = await openDownload(page, app);
-  await expect(again.locator('.dl-option-pages')).toHaveText(`Ce PDF fait ${pagesLabel(pages)}.`);
+  await expect(again.getByRole('button', { name: /PDF ATS — téléchargement direct/ }).locator('.dl-option-pages')).toHaveText(
+    `Ce PDF fait ${pagesLabel(pages)}.`,
+  );
   await again.getByRole('button', { name: 'Voir l’aperçu ATS' }).click();
   await expect(again).toHaveCount(0);
   await expect(app.resume).toHaveClass(/resume-ats-template/);
@@ -317,14 +320,14 @@ test('PDF direct : la fenêtre annonce ses pages réelles et propose de voir sa 
   const third = await openDownload(page, app);
   await expect(third.locator('.dl-option-note', { hasText: 'Ce n’est pas la mise en page affichée' })).toHaveCount(0);
   // C'est maintenant le PDF design qui n'est pas affiché : la fenêtre ne promet plus « comme dans l'aperçu ».
-  const design = third.getByRole('button', { name: /PDF design via l’impression/ });
+  const design = third.getByRole('button', { name: /PDF design — téléchargement direct/ });
   await expect(design).toContainText('et non l’aperçu affiché (modèle ATS)');
   await expect(design).not.toContainText('comme dans l’aperçu');
   await third.getByRole('button', { name: 'Voir l’aperçu Design' }).click();
   await expect(third).toHaveCount(0);
   await expect(app.resume).toHaveClass(/resume-design/);
   const fourth = await openDownload(page, app);
-  await expect(fourth.getByRole('button', { name: /PDF design via l’impression/ })).toContainText('comme dans l’aperçu');
+  await expect(fourth.getByRole('button', { name: /PDF design — téléchargement direct/ })).toContainText('comme dans l’aperçu');
   await expect(fourth.getByRole('button', { name: 'Voir l’aperçu Design' })).toHaveCount(0);
 });
 
@@ -350,7 +353,9 @@ test('« Ajuster à 1 page » (modèle ATS) : le PDF direct recommandé tient au
   await expect(app.pageBadge).toHaveText('1 page');
 
   const dialog = await openDownload(page, app);
-  await expect(dialog.locator('.dl-option-pages')).toHaveText('Ce PDF fait 1 page.');
+  await expect(dialog.getByRole('button', { name: /PDF ATS — téléchargement direct/ }).locator('.dl-option-pages')).toHaveText(
+    'Ce PDF fait 1 page.',
+  );
   await expect(dialog.getByRole('button', { name: /PDF ATS — téléchargement direct/ })).toContainText('Recommandé');
   const download = await app.download(() => dialog.getByRole('button', { name: /PDF ATS — téléchargement direct/ }).click());
   expect(pdfInfo(download.file).pages).toBe(1);

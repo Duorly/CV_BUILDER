@@ -11,6 +11,7 @@ keep the printed and downloaded CVs reliable.
 - [Printing and page geometry](#printing-and-page-geometry)
 - [Text extraction rules](#text-extraction-rules)
 - [Direct ATS PDF](#direct-ats-pdf)
+- [Direct design PDF](#direct-design-pdf)
 - [Fonts](#fonts)
 - [AI features](#ai-features)
 - [Applications by e-mail](#applications-by-e-mail)
@@ -19,7 +20,7 @@ keep the printed and downloaded CVs reliable.
 ## Stack
 
 - **React 18** and **Vite 5**, plain JavaScript (JSX), plain CSS (one stylesheet per area, no CSS framework).
-- **@react-pdf/renderer** for the direct ATS PDF download.
+- **@react-pdf/renderer** for the direct ATS PDF download, **pdfkit** and **fontkit** for the direct design PDF.
 - **@dnd-kit** for drag and drop, **lucide-react** for icons, **@fontsource/** packages for the bundled fonts.
 - **Vitest** for unit tests, **Playwright** (driving the installed Google Chrome) for end-to-end tests, **poppler**
   to read the generated PDFs.
@@ -53,7 +54,8 @@ src/
 │   ├── files.js             # file names, downloads, photo compression
 │   ├── backup.js            # last export date, backup reminder
 │   ├── typography.js        # French non-breaking spaces (display and PDF)
-│   ├── pdfExport.js         # direct ATS PDF download
+│   ├── pdfExport.js         # direct PDF downloads (ATS and design)
+│   ├── designPdf/           # direct design PDF: the colour template as displayed, written with pdfkit
 │   ├── ai/                  # Claude / Gemini: providers and keys, client, anonymisation,
 │   │                        #   offer analysis, proposed changes, translation, cover letter
 │   ├── email.js             # e-mail addresses, application address in a job offer, compose links
@@ -185,6 +187,34 @@ so it does not depend on the browser, but only covers the Windows-1252 character
 characters it would alter, and the download dialog then recommends printing instead. Its real page count is computed
 when the dialog opens.
 
+## Direct design PDF
+
+The colour template (Design, Classique, Focus or Expert) can also be downloaded directly, without the print dialog
+(`lib/designPdf/`, loaded on demand). It is not a second layout: the browser lays the CV out and the app writes what it
+displays, so the PDF matches the preview and the printed PDF.
+
+- `index.js` renders the colour template off screen (even when the ATS preview is displayed), waits for its fonts and
+  images, then hands it to `capture.js`.
+- `capture.js` reads the rendered DOM: boxes (backgrounds, borders, rounded corners, clipping), text character by
+  character (`Range.getClientRects`, so line breaks, justification and spacing are the browser's), pseudo-elements
+  (copied into real elements while measuring), images (`object-fit`), lucide icons (SVG shapes and their matrices)
+  and links. Pages come from the same pagination as printing (`paginateDesign`, `pageWindows`); the sidebar
+  background is the `.print-sidebar-bg` band with its `@media print` rules.
+- `fonts.js` picks, for each character, the font the browser uses: the page's `@font-face` rules (family list,
+  `unicode-range`, weight and style matching as in CSS Fonts), then the face's WOFF file, embedded as a TrueType subset
+  (WOFF2 cannot be subset by fontkit). System families become the standard PDF fonts: Helvetica / Arial as Helvetica,
+  Georgia as Times (reported as a substitution). Characters no font can write (emoji…) are left out and reported.
+- `writer.js` writes the PDF with pdfkit: each glyph at its measured position (`TJ`, ligatures off, so the extracted
+  text keeps real spaces and no "ﬁ"), synthetic bold and italic as Chrome draws them, and, like Chrome when printing,
+  boxes, icons, images and baselines aligned on whole CSS pixels of the page. Standard fonts, whose widths differ
+  from the displayed font, are stretched word by word (`Tz`) so no word is split when the text is extracted.
+- The download dialog prepares it when it opens (after the ATS PDF): it announces its page count, and recommends
+  printing instead when characters would be left out or a system font replaced.
+
+`e2e/pdf-design.spec.js` compares each direct design PDF with the PDF Chrome prints for the same CV: same pages, every
+word within 0.6 mm, nothing drawn in addition or missing (rendered at 60 dpi) and the same background shades, for
+every template, every font, a photo and multi-page CVs.
+
 ## Fonts
 
 - The fonts offered in the Appearance pane are listed in `FONT_OPTIONS` (`lib/schema.js`), grouped by `FONT_GROUPS`.
@@ -196,7 +226,8 @@ when the dialog opens.
 - There is no "system font" option: on macOS, Chrome embeds San Francisco as Type 3, without spaces between words.
 - **Adding a font**: import its weights 400 to 800 and its 400 italic in `src/fonts.js`, add it to `FONT_OPTIONS`,
   then run `e2e/telechargement.spec.js`, which prints every font with three templates and checks that the PDF embeds
-  it and that words are still separated. Lato, Source Sans 3, EB Garamond and Poppins were rejected: their narrow
+  it and that words are still separated, and add it to the font list of `e2e/pdf-design.spec.js` (direct design PDF:
+  its WOFF files must be readable by fontkit). Lato, Source Sans 3, EB Garamond and Poppins were rejected: their narrow
   spaces disappear when the text is extracted ("CamilleMartin").
 
 ## AI features
@@ -253,7 +284,8 @@ npm run e2e         # end-to-end tests (Playwright + installed Google Chrome + p
   exception or request to another server. Claude and Gemini are mocked (`e2e/support/ai-mock.js`): no real key, no
   billed call.
 - `vite preview` serves the same security headers as production, so a resource blocked by the CSP fails the tests.
-- PDF checks use poppler (`pdftotext`, `pdfinfo`, `pdffonts`); without it, download and letter tests are skipped.
+- PDF checks use poppler (`pdftotext`, `pdfinfo`, `pdffonts`, `pdftoppm`, `pdfimages`); without it, download and
+  letter tests are skipped.
 - Useful variables: `E2E_PORT` (other port), `E2E_DIST_DIR` (build folder), `E2E_CHANNEL=chromium` (Playwright's
   Chromium instead of Google Chrome, e.g. on Linux ARM: run `npx playwright install chromium` first).
 - **Privacy guard**: drop an export of a real CV (yours) into `examples/`, which git ignores. Unit and e2e tests then

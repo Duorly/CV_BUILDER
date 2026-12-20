@@ -21,8 +21,9 @@ The interface is in French; CVs can be produced in French or English.
   margin, for long careers) and *ATS* (one sober column). Thumbnails show your own CV in each one.
 - **Appearance settings**: 16 bundled fonts, text size, margins, spacing, colours (automatically adjusted for
   contrast), photo, header style, French or English headings.
-- **Built for recruiting software (ATS)**: a direct text PDF download, and printed PDFs whose text extracts cleanly
-  (no Type 3 fonts, no lost spaces or hyphens), checked by the test suite.
+- **Built for recruiting software (ATS)**: direct text PDF downloads, the sober ATS version and the colour template
+  as displayed, and printed PDFs; their text extracts cleanly (no Type 3 fonts, no lost spaces or hyphens), checked by
+  the test suite.
 - **One CV version per application**, each with its own **cover letter**, and a **job application tracker** with
   follow-up reminders, CSV export and import of a list of companies.
 - **Application and follow-up e-mails** prepared from the tracker (contact's name, position, signature, the cover
@@ -95,7 +96,8 @@ The web app itself still contacts no server: the script is a separate Node tool 
 
 ## Tech stack
 
-React 18, Vite 5, plain CSS, [@react-pdf/renderer](https://react-pdf.org/) for the direct PDF,
+React 18, Vite 5, plain CSS, [@react-pdf/renderer](https://react-pdf.org/) for the direct ATS PDF,
+[pdfkit](https://pdfkit.org/) and [fontkit](https://github.com/foliojs/fontkit) for the direct design PDF,
 [Fontsource](https://fontsource.org/) for the bundled fonts, Vitest and Playwright for tests.
 No backend.
 

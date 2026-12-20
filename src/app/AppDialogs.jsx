@@ -33,6 +33,7 @@ export default function AppDialogs({ dialog, onClose, view, store, names, previe
           hasPhoto={Boolean(cv.data.personalInfo.photo) && settings.showPhoto}
           altered={view === 'letter' ? null : pdfAlteredText(cv.data)}
           onPreparePdf={download.preparePdf}
+          onPrepareDesignPdf={download.prepareDesignPdf}
           onDirectPdf={download.directPdf}
           onShowAtsPreview={download.showAtsPreview}
           onShowDesignPreview={download.showDesignPreview}

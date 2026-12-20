@@ -152,8 +152,9 @@ version en cours :
   reste retenu quand le modèle ATS est affiché : c’est lui que donne le **PDF design** ;
 - la **police**, parmi seize, rangées en deux familles : *sans empattement* (Inter, Open Sans, Roboto, Montserrat,
   Raleway, Nunito, Work Sans, IBM Plex Sans, Helvetica / Arial) et *avec empattement* (Georgia, Lora, Merriweather,
-  Source Serif 4, PT Serif, Libre Baskerville, IBM Plex Serif). Elle est gardée dans le PDF imprimé ; le PDF ATS en
-  téléchargement direct utilise toujours Helvetica ;
+  Source Serif 4, PT Serif, Libre Baskerville, IBM Plex Serif). Elle est gardée dans le PDF design (sauf Georgia,
+  remplacée par Times dans le PDF design en téléchargement direct) ; le PDF ATS en téléchargement direct utilise
+  toujours Helvetica ;
 - la **taille du texte** (la taille en points est affichée ; en dessous de 9,5 pt, le texte devient difficile à
   lire) ;
 - les **couleurs** : couleur principale, **texte du corps** (colonne principale, et tout le CV au modèle ATS comme
@@ -187,11 +188,11 @@ après l’avoir choisie, le curseur **Cadrage de la photo** permet de la dépla
 
 Cliquez sur **Télécharger** :
 
-| Vous postulez…                                          | Choisissez                                         |
-| ------------------------------------------------------- | -------------------------------------------------- |
-| sur un site carrières, un job board, un formulaire en ligne | **PDF ATS — téléchargement direct** (recommandé) |
-| par e-mail, directement à un recruteur                  | **PDF design via l’impression**                    |
-| si le téléchargement direct ne fonctionne pas           | **PDF ATS via l’impression**                       |
+| Vous postulez…                                              | Choisissez                                         |
+| ----------------------------------------------------------- | -------------------------------------------------- |
+| sur un site carrières, un job board, un formulaire en ligne | **PDF ATS — téléchargement direct** (recommandé)   |
+| par e-mail, directement à un recruteur                      | **PDF design — téléchargement direct**             |
+| si un téléchargement direct ne fonctionne pas               | la même version **via l’impression**               |
 
 Les sites carrières passent les CV dans un logiciel (ATS) qui extrait le texte : la version ATS, en une colonne, est
 lue sans erreur. La version design est plus belle pour un humain.
@@ -206,6 +207,17 @@ direct, ce qui convient aux logiciels de recrutement : la fenêtre le signale, s
 direct fait plus de pages que l’aperçu ATS affiché, la fenêtre recommande aussi **PDF ATS via l’impression**, fidèle à
 l’aperçu.
 
+Le **PDF design — téléchargement direct** est le modèle en couleur tel qu’il s’affiche (Design, Classique, Focus ou
+Expert), avec vos couleurs, votre police et votre photo, sur les mêmes pages que l’aperçu : il se télécharge sans
+fenêtre d’impression ni réglage. Même quand l’aperçu ATS est affiché, il contient le modèle en couleur choisi (**Voir
+l’aperçu** le réaffiche), et la fenêtre **Télécharger** indique son nombre de pages. Son texte reste lisible par les
+logiciels de recrutement, et ses liens sont cliquables. Deux cas où la fenêtre recommande plutôt **PDF design via
+l’impression**, qui garde tout :
+
+- des emoji ou symboles (✅, 🚀…) que les polices du CV n’ont pas : ils seraient retirés de ce PDF ;
+- la police **Georgia**, qui est celle de votre ordinateur : ce PDF ne peut pas l’intégrer et la remplace par Times,
+  proche mais différente.
+
 Pour les versions « via l’impression », la fenêtre d’impression du navigateur s’ouvre. Réglez :
 
 1. **Destination : Enregistrer au format PDF** (et non votre imprimante) ;
@@ -219,10 +231,10 @@ Le nom de fichier proposé est déjà le bon : `CV_Prénom_Nom_Entreprise.pdf` p
 `CV_Prénom_Nom_Entreprise_couleur.pdf` pour la version design (`_colour` pour un CV en anglais), pour ne pas les
 confondre. La fenêtre « Télécharger » indique le nom de chaque option.
 
-**Quel navigateur ?** La version design est découpée en pages A4 par l’application avant l’impression : elle sort
-comme dans l’aperçu, avec ses marges en haut et en bas de chaque page et le fond de la colonne jusqu’aux bords, dans
-**Chrome**, **Edge** et **Safari**. Elle n’a pas été vérifiée avec Firefox : la fenêtre « Télécharger » le rappelle.
-Le **PDF ATS — téléchargement direct** fonctionne dans tous les navigateurs.
+**Quel navigateur ?** La version design est découpée en pages A4 par l’application, pour le téléchargement direct
+comme pour l’impression : elle sort comme dans l’aperçu, avec ses marges en haut et en bas de chaque page et le fond
+de la colonne jusqu’aux bords, dans **Chrome**, **Edge** et **Safari**. Elle n’a pas été vérifiée avec Firefox : la
+fenêtre « Télécharger » le rappelle. Le **PDF ATS — téléchargement direct** fonctionne dans tous les navigateurs.
 
 **Sur iPhone et iPad**, la fenêtre d’impression n’a ni « Destination » ni « Marges » : touchez l’icône **Partager**
 en haut de l’aperçu d’impression, puis **Enregistrer dans Fichiers**. La fenêtre « Télécharger » donne ces étapes,
