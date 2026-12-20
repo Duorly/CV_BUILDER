@@ -72,10 +72,16 @@ test('e-mail de candidature : message préparé, ouvert dans Gmail, CV joint, en
   const text = await body.inputValue();
   await body.fill(text.replace('Vous trouverez', 'Votre magasin de Lyon m’a donné envie de vous écrire.\n\nVous trouverez'));
 
-  // Le CV de la candidature se télécharge pour être joint.
-  const pdf = await app.download(() => dialog.getByRole('button', { name: 'Télécharger le CV (PDF)' }).click());
-  expect(pdf.name).toBe('CV_Camille_Martin.pdf');
-  await expect(dialog.getByText(`${pdf.name} téléchargé`)).toBeVisible();
+  // Le CV de la candidature se télécharge pour être joint : en couleur (lu par le recruteur), ou en version ATS.
+  await expect(dialog.locator('.email-attach')).toContainText('Le CV en couleur est le modèle Design');
+  const colour = await app.download(() =>
+    dialog.getByRole('button', { name: 'Télécharger le CV en couleur (PDF)' }).click(),
+  );
+  expect(colour.name).toBe('CV_Camille_Martin_couleur.pdf');
+  await expect(dialog.getByText(`${colour.name} téléchargé`)).toBeVisible();
+  const ats = await app.download(() => dialog.getByRole('button', { name: 'Version ATS (PDF)' }).click());
+  expect(ats.name).toBe('CV_Camille_Martin.pdf');
+  await expect(dialog.getByText(`${ats.name} téléchargé`)).toBeVisible();
 
   // Rien n'est noté tant que le message n'a pas été ouvert dans la messagerie.
   await expect(dialog.getByLabel('Envoyer avec')).toHaveValue('gmail');

@@ -1,14 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Copy, Download, ExternalLink, LoaderCircle, Paperclip, SkipForward, TriangleAlert } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  FileDown,
+  LoaderCircle,
+  Palette,
+  Paperclip,
+  SkipForward,
+  TriangleAlert,
+} from 'lucide-react';
 import Modal from '../shell/Modal';
 import AutoGrowTextarea from '../letter/AutoGrowTextarea';
 import { documentFileBase } from '../shell/fileNames';
 import { pdfAlteredText } from '../pdf/pdfCoverage';
 import { composeLink, isValidEmail, MAIL_CLIENTS } from '../../lib/email';
 import { downloadBlob } from '../../lib/files';
-import { renderResumePdf } from '../../lib/pdfExport';
-import { joinNonEmpty } from '../../lib/schema';
+import { renderDesignPdf, renderResumePdf } from '../../lib/pdfExport';
+import { designStyleLabel, joinNonEmpty } from '../../lib/schema';
 import { buildEmail, canIncludeLetter, previousEmailsTo, readMailClient, recipientFor, saveMailClient } from './emailUtils';
 import { frenchDate } from './trackerUtils';
 
@@ -16,6 +26,8 @@ import { frenchDate } from './trackerUtils';
 // et de sa version de CV ; l'utilisatrice le relit, l'ouvre dans sa messagerie (Gmail, logiciel de
 // messagerie ou copier-coller), y joint son CV, l'envoie, puis confirme ici. Avec plusieurs
 // candidatures, la fenêtre les enchaîne une par une : rien n'est envoyé sans elle.
+// Le CV à joindre est d'abord la version en couleur (PDF design direct) : l'e-mail va à un recruteur,
+// qui le lit. La version ATS reste proposée, pour une entreprise qui passe les CV reçus dans un logiciel.
 
 const appLabel = (app) => joinNonEmpty([app.company, app.position], ' – ') || 'candidature sans titre';
 
@@ -97,8 +109,17 @@ export default function EmailDialog({ queue, applications, cvs, currentCvId, onS
   const letterAvailable = canIncludeLetter(kind, cv);
   const hasLetter = Boolean(cv?.coverLetter?.body?.trim());
   const altered = cv ? pdfAlteredText(cv.data) : null;
-  const lossyPdf = Boolean(altered && (altered.fragments.length || altered.symbols.length));
+  // Lettres que la version ATS simplifierait (« Ș » → « S ») ; ses emoji retirés, eux, ne la gênent pas.
+  const lossyAts = Boolean(altered?.fragments.length);
   const working = draft.pdf?.state === 'working';
+  const designLabel = designStyleLabel(cv?.settings);
+  // PDF design téléchargé : caractères sans police (emoji…) retirés, police du système remplacée.
+  const designDone = draft.pdf?.kind === 'design' && draft.pdf.state === 'done' ? draft.pdf : null;
+  const designMissing = designDone?.missing?.length ? designDone.missing : null;
+  const designSubstitutes = designDone?.substitutes?.length ? designDone.substitutes : null;
+  const designKept = [designMissing && 'tous les caractères', designSubstitutes && 'la police']
+    .filter(Boolean)
+    .join(' et ');
   const footerNote = draft.notice || (draft.opened ? OPENED_HINTS[client] : '');
 
   const savedEmail = String(app.contactEmail || '').trim();
@@ -143,20 +164,22 @@ export default function EmailDialog({ queue, applications, cvs, currentCvId, onS
   const toggleLetter = (includeLetter) =>
     set({ includeLetter, body: buildEmail({ kind, app, cv: sender, includeLetter }).body });
 
-  const downloadCv = async () => {
-    set({ pdf: { state: 'working' } });
+  // pdfKind : 'design' (CV en couleur, recommandé) ou 'ats'.
+  const downloadCv = async (pdfKind) => {
+    set({ pdf: { kind: pdfKind, state: 'working' } });
     try {
       const fileName = documentFileBase({
-        kind: 'ats',
+        kind: pdfKind,
         lang: cv.settings.lang,
         name: cv.data.personalInfo.name,
         company: cv.company,
       });
-      const { blob, name } = await renderResumePdf({ data: cv.data, settings: cv.settings, fileName });
+      const render = pdfKind === 'design' ? renderDesignPdf : renderResumePdf;
+      const { blob, name, missing, substitutes } = await render({ data: cv.data, settings: cv.settings, fileName });
       downloadBlob(blob, name);
-      set({ pdf: { state: 'done', name } });
+      set({ pdf: { kind: pdfKind, state: 'done', name, missing, substitutes } });
     } catch (error) {
-      set({ pdf: { state: 'error', message: error.message } });
+      set({ pdf: { kind: pdfKind, state: 'error', message: error.message } });
     }
   };
 
@@ -379,15 +402,37 @@ export default function EmailDialog({ queue, applications, cvs, currentCvId, onS
         </h3>
         {cv ? (
           <>
-            <p>Votre messagerie ne peut pas recevoir le CV automatiquement : téléchargez-le, puis joignez-le au message.</p>
+            <p>
+              Votre messagerie ne peut pas recevoir le CV automatiquement : téléchargez-le, puis joignez-le au message.
+            </p>
             <div className="email-attach-row">
-              <button type="button" className="btn btn-secondary btn-sm" onClick={downloadCv} disabled={working}>
-                {working ? (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => downloadCv('design')}
+                disabled={working}
+                aria-busy={(working && draft.pdf.kind === 'design') || undefined}
+              >
+                {working && draft.pdf.kind === 'design' ? (
                   <LoaderCircle size={14} className="spin" aria-hidden="true" />
                 ) : (
-                  <Download size={14} aria-hidden="true" />
+                  <Palette size={14} aria-hidden="true" />
                 )}
-                Télécharger le CV (PDF)
+                Télécharger le CV en couleur (PDF)
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => downloadCv('ats')}
+                disabled={working}
+                aria-busy={(working && draft.pdf.kind === 'ats') || undefined}
+              >
+                {working && draft.pdf.kind === 'ats' ? (
+                  <LoaderCircle size={14} className="spin" aria-hidden="true" />
+                ) : (
+                  <FileDown size={14} aria-hidden="true" />
+                )}
+                Version ATS (PDF)
               </button>
               {draft.pdf?.state === 'done' && (
                 <span className="email-attach-done">
@@ -398,19 +443,39 @@ export default function EmailDialog({ queue, applications, cvs, currentCvId, onS
             {draft.pdf?.state === 'error' && (
               <p className="email-error" role="alert">
                 {draft.pdf.message}
+                {draft.pdf.kind === 'design' && (
+                  <>
+                    {' '}
+                    Joignez la version ATS, ou ouvrez cette version puis «&nbsp;Télécharger&nbsp;» › «&nbsp;PDF design
+                    via l’impression&nbsp;».
+                  </>
+                )}
+              </p>
+            )}
+            {(designMissing || designSubstitutes) && (
+              <p className="callout callout-warn">
+                <TriangleAlert size={16} aria-hidden="true" />
+                <span>
+                  {designMissing &&
+                    `Ces caractères de votre CV manquent dans ce PDF : ${designMissing.map((c) => `« ${c} »`).join(', ')}. `}
+                  {designSubstitutes?.map(({ from, to }) => `Ce PDF remplace la police ${from} par ${to}. `)}
+                  Pour garder {designKept}, ouvrez cette version puis «&nbsp;Télécharger&nbsp;» › «&nbsp;PDF design via
+                  l’impression&nbsp;».
+                </span>
               </p>
             )}
             <p className="field-hint">
-              Version ATS (sobre) de «&nbsp;{cv.name}&nbsp;». Pour joindre la version en couleur, ouvrez cette version
-              puis «&nbsp;Télécharger&nbsp;»
+              Le CV en couleur est le modèle {designLabel} de «&nbsp;{cv.name}&nbsp;», à envoyer à un recruteur. La
+              version ATS, une colonne sobre, convient si l’entreprise passe les CV reçus dans un logiciel de
+              recrutement
               {hasLetter && !draft.includeLetter
-                ? ' ; la lettre de motivation se télécharge depuis sa vue « Lettre »'
+                ? ' ; la lettre de motivation se télécharge depuis la vue « Lettre » de cette version'
                 : ''}
               .
             </p>
-            {lossyPdf && (
+            {lossyAts && (
               <p className="field-hint">
-                Certains caractères de ce CV ne passent pas dans ce PDF : joignez plutôt la version imprimée.
+                Certains caractères de ce CV ne passent pas dans la version ATS : joignez plutôt le CV en couleur.
               </p>
             )}
           </>

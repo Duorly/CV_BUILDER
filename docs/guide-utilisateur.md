@@ -273,8 +273,12 @@ signature (nom, téléphone et profil LinkedIn du CV), dans la langue de la vers
 personnalisez-le : une phrase sur ce qui vous attire dans l’entreprise fait la différence. Si la version a une
 lettre de motivation, une case la met dans le message.
 
-1. **Télécharger le CV (PDF)** : le CV de cette candidature, à joindre au message (une messagerie ne peut pas le
-   recevoir automatiquement d’un site) ;
+1. **Télécharger le CV en couleur (PDF)** : le CV de cette candidature, à joindre au message (une messagerie ne
+   peut pas le recevoir automatiquement d’un site). C’est le même fichier que le **PDF design — téléchargement
+   direct** de cette version : son modèle en couleur, pour le recruteur qui lit l’e-mail. **Version ATS (PDF)**
+   donne la version une colonne, si l’entreprise passe les CV reçus dans un logiciel de recrutement. Si le PDF en
+   couleur a dû retirer des emoji ou remplacer la police Georgia, la fenêtre le signale : ouvrez alors la version
+   et passez par **PDF design via l’impression** ;
 2. **Ouvrir dans Gmail** : le message s’ouvre dans un nouvel onglet, prêt à partir. Le choix **Envoyer avec**
    propose aussi votre **logiciel de messagerie** (Mail, Outlook…) et, pour toute autre messagerie (Orange,
    Outlook.com…), le **copier-coller** : des boutons copient l’adresse, l’objet et le message, à coller dans un

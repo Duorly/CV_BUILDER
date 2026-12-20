@@ -241,6 +241,35 @@ test('emoji dans le CV : la fenêtre dit que le PDF design direct les retire, et
   expect(pdfFonts(download.file).filter((f) => f.type === 'Type 3')).toEqual([]);
 });
 
+test('e-mail de candidature : le CV en couleur joint est ce PDF design, emoji signalés', async ({ page, app }) => {
+  await app.loadExample();
+  await page.locator('#ed-pi-title').fill('Chargée de communication 🚀');
+  const reference = await downloadDesign(page, app);
+
+  await app.view('Candidatures');
+  const tracker = page.locator('.tracker');
+  await tracker.getByRole('button', { name: 'Ajouter ma première candidature' }).click();
+  const form = tracker.locator('form.tracker-form');
+  await form.getByLabel('Entreprise').fill('Decathlon');
+  await form.getByLabel('Version de CV utilisée').selectOption({ index: 1 });
+  await form.getByLabel('E-mail du contact').fill('recrutement@decathlon-exemple.fr');
+  await form.getByRole('button', { name: 'Ajouter' }).click();
+  await tracker.locator('.tracker-row').getByRole('button', { name: 'E-mail de candidature : Decathlon' }).click();
+  const dialog = page.getByRole('dialog', { name: 'E-mail de candidature' });
+
+  // Rendu depuis le suivi, sans l'aperçu à l'écran : le même PDF que « Télécharger ».
+  const colour = await app.download(() =>
+    dialog.getByRole('button', { name: 'Télécharger le CV en couleur (PDF)' }).click(),
+  );
+  expect(colour.name).toBe(reference.name);
+  expect(pdfPagesText(colour.file)).toEqual(pdfPagesText(reference.file));
+  expectSamePdf(colour.file, reference.file, { tolerance: 0.05, strayPixels: 0 });
+  // L'emoji, qu'aucune police du CV n'a, est retiré : la fenêtre le dit et renvoie vers l'impression.
+  await expect(dialog.locator('.email-attach .callout')).toHaveText(
+    'Ces caractères de votre CV manquent dans ce PDF : « 🚀 ». Pour garder tous les caractères, ouvrez cette version puis « Télécharger » › « PDF design via l’impression ».',
+  );
+});
+
 test('police Georgia : remplacée par Times dans le PDF design direct, et la fenêtre le dit', async ({ page, app }) => {
   await app.loadExample();
   await setFont(page, app, 'georgia');

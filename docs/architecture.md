@@ -256,8 +256,10 @@ language. The version's cover letter can replace the message.
   tab) or a `mailto:` link for the desktop mail app. A copy-paste mode covers every other webmail (Outlook.com has no
   documented compose link). No CSP change is involved.
 - Links that would be too long (`MAILTO_MAX_LENGTH`, `GMAIL_MAX_LENGTH`) leave the body out, and the window copies it
-  to the clipboard. Attachments cannot travel in such links: the window offers the direct ATS PDF of the
-  application's CV version (`renderResumePdf`) to download and attach.
+  to the clipboard. Attachments cannot travel in such links: the window offers the application's CV version to
+  download and attach, first as the direct design PDF (`renderDesignPdf`, read by the recruiter), then as the direct
+  ATS PDF (`renderResumePdf`). Emoji dropped from the design PDF or a replaced system font are shown after the
+  download, with the way to keep them (print).
 - The user confirms each sending ("C’est envoyé"). `withEmailSent` then updates the status and dates (follow-up
   7 days later) and appends the e-mail to the application's log. Batches (ready applications, due follow-ups) walk
   the queue one application at a time; nothing is sent unattended.
